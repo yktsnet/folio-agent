@@ -22,6 +22,8 @@ async function writeDistPage(root: string, relPath: string, title: string, body:
 }
 
 describe("generateKnowledge", () => {
+  // Guarantee: generateKnowledge selects pages under distDir with the include and exclude globs, and turns only the selected pages into knowledge.
+  // Guarantee: generateKnowledge adds the Markdown under knowledge/ to the knowledge as additional context.
   it("combines included dist pages and knowledge/ markdown, skipping excluded/unmatched pages", async () => {
     await writeDistPage(root, "index.html", "Home", "<p>Welcome</p>");
     await writeDistPage(root, "works/foo/index.html", "Foo", "<p>Foo details</p>");
@@ -51,6 +53,7 @@ describe("generateKnowledge", () => {
     expect(knowledge.warnings).toEqual([]);
   });
 
+  // Guarantee: generateKnowledge produces an estimated token count, and records it in warnings if it exceeds the threshold.
   it("warns when estimated tokens exceed the threshold", async () => {
     await writeDistPage(root, "index.html", "Home", `<p>${"x".repeat(100)}</p>`);
 
@@ -64,6 +67,7 @@ describe("generateKnowledge", () => {
     expect(knowledge.warnings[0]).toMatch(/exceeds the warning threshold/);
   });
 
+  // Guarantee: generateKnowledge includes published Zenn articles in the knowledge if zenn is set.
   it("includes published Zenn articles when zenn config is set", async () => {
     await writeDistPage(root, "index.html", "Home", "<p>Welcome</p>");
 
@@ -92,6 +96,7 @@ describe("generateKnowledge", () => {
     });
   });
 
+  // Guarantee: generateKnowledge substitutes the articles from the snapshot if articlesDir does not exist and zennSnapshotPath is set.
   it("falls back to zennSnapshotPath when articlesDir does not exist", async () => {
     await writeDistPage(root, "index.html", "Home", "<p>Welcome</p>");
 
@@ -120,6 +125,7 @@ describe("generateKnowledge", () => {
     expect(zennPage).toEqual(snapshotPages[0]);
   });
 
+  // Guarantee: generateKnowledge skips the Zenn ingestion and records it in warnings if articlesDir does not exist and no snapshot is set either.
   it("warns and skips zenn ingest when articlesDir does not exist and no snapshot is configured", async () => {
     await writeDistPage(root, "index.html", "Home", "<p>Welcome</p>");
 
@@ -149,6 +155,8 @@ describe("generateKnowledge", () => {
       return fetchMock;
     }
 
+    // Guarantee: If github is set, generateKnowledge includes in the knowledge the READMEs of the repositories collected from the links in the pages targeted by include (after removing those in exclude).
+    // Guarantee: A README page that generateKnowledge includes in the knowledge has url: https://github.com/<owner>/<repo>, source: "github", and title: <owner>/<repo>.
     it("collects repos only from included, non-excluded pages and adds their READMEs", async () => {
       await writeDistPage(
         root,
@@ -174,6 +182,7 @@ describe("generateKnowledge", () => {
       expect(knowledge.warnings).toEqual([]);
     });
 
+    // Guarantee: generateKnowledge substitutes a repository whose README fetch failed with the page of the same URL in github.snapshotPath.
     it("uses the snapshot page for a repo whose README fetch failed", async () => {
       await writeDistPage(root, "index.html", "Home", '<a href="https://github.com/alice/foo">foo</a>');
       stubReadmes({});
@@ -187,6 +196,7 @@ describe("generateKnowledge", () => {
       expect(knowledge.warnings).toEqual([]);
     });
 
+    // Guarantee: generateKnowledge skips a repository whose README fetch failed and that is not in the snapshot either, and records it in warnings.
     it("skips and warns when the fetch failed and the snapshot has no page for the repo", async () => {
       await writeDistPage(
         root,
@@ -207,6 +217,7 @@ describe("generateKnowledge", () => {
       expect(knowledge.warnings[0]).toContain("https://github.com/alice/foo");
     });
 
+    // Guarantee: Even if snapshotPath is not set or the file does not exist, generateKnowledge skips the repository and records it in warnings without stopping the build.
     it("skips and warns without stopping when snapshotPath is unset or its file does not exist", async () => {
       await writeDistPage(root, "index.html", "Home", '<a href="https://github.com/alice/foo">foo</a>');
       stubReadmes({});
@@ -220,6 +231,7 @@ describe("generateKnowledge", () => {
       }
     });
 
+    // Guarantee: generateKnowledge also includes the README bodies in the estimated token count.
     it("counts README text in the estimated tokens", async () => {
       await writeDistPage(root, "index.html", "Home", '<a href="https://github.com/alice/foo">foo</a>');
       stubReadmes({ "alice/foo": "x".repeat(1000) });
@@ -234,6 +246,7 @@ describe("generateKnowledge", () => {
       expect(knowledge.warnings.some((w) => /exceeds the warning threshold/.test(w))).toBe(true);
     });
 
+    // Guarantee: generateKnowledge does not communicate with GitHub if github is not set.
     it("never calls fetch when config.github is not set", async () => {
       await writeDistPage(root, "index.html", "Home", '<a href="https://github.com/alice/foo">foo</a>');
       const fetchMock = stubReadmes({ "alice/foo": "Foo README" });

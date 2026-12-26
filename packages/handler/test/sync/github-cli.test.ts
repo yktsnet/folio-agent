@@ -31,6 +31,8 @@ async function writeDist(html: string) {
 }
 
 describe("syncGithubSnapshot", () => {
+  // Guarantee: folio-agent-sync-github collects and fetches in the same way as ingest, and writes only the repositories whose README could be fetched to JSON as KnowledgePage[].
+  // Guarantee: folio-agent-sync-github prints to stderr the repositories whose README fetch failed.
   it("writes only repos whose README was fetched, and reports failures on stderr", async () => {
     await writeDist('<a href="https://github.com/alice/foo">foo</a><a href="https://github.com/alice/gone">gone</a>');
     await writeFile(configPath, JSON.stringify({ distDir: join(root, "dist"), include: ["/"], github: {} }));
@@ -51,6 +53,7 @@ describe("syncGithubSnapshot", () => {
     expect(stderr.mock.calls.flat().join("\n")).toContain("https://github.com/alice/gone");
   });
 
+  // Guarantee: folio-agent-sync-github throws an exception if config.github is not set.
   it("throws when config.github is not set", async () => {
     await writeFile(configPath, JSON.stringify({ distDir: "dist", include: ["/"] }));
 
@@ -60,6 +63,7 @@ describe("syncGithubSnapshot", () => {
 
 describe.skipIf(!existsSync(distCliPath))("folio-agent-sync-github CLI (bin symlink execution)", () => {
   // fetch cannot be replaced in a child process, so only check that main() writes output for a site with no links
+  // Guarantee: folio-agent-sync-github runs main() and writes the snapshot even when executed through the symbolic link that npm creates in node_modules/.bin/.
   it("runs main() and writes the output file when invoked via a bin-style symlink", async () => {
     await writeDist("<p>no repos</p>");
     await writeFile(configPath, JSON.stringify({ distDir: join(root, "dist"), include: ["/"], github: {} }));

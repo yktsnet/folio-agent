@@ -28,6 +28,7 @@ afterEach(async () => {
 });
 
 describe("syncZennSnapshot", () => {
+  // Guarantee: folio-agent-sync-zenn writes only the published Zenn articles from config.zenn to JSON as KnowledgePage[].
   it("writes only published articles to the output JSON as KnowledgePage[]", async () => {
     await mkdir(articlesDir, { recursive: true });
 
@@ -67,6 +68,7 @@ describe("syncZennSnapshot", () => {
     expect(written).toEqual(pages);
   });
 
+  // Guarantee: folio-agent-sync-zenn throws an exception if config.zenn is not set.
   it("throws when config.zenn is not set", async () => {
     await writeFile(configPath, JSON.stringify({ distDir: "dist", include: ["/"] }));
 
@@ -81,6 +83,7 @@ describe.skipIf(!existsSync(distCliPath))("folio-agent-sync-zenn CLI (bin symlin
   // file, so this spawns the compiled CLI through a symlink — mirroring how
   // `folio-agent-sync-zenn` actually gets invoked once installed — to prove
   // main() runs and the output file gets written.
+  // Guarantee: folio-agent-sync-zenn runs main() and writes the snapshot even when executed through the symbolic link that npm creates in node_modules/.bin/.
   it("runs main() and writes the output file when invoked via a bin-style symlink", async () => {
     await mkdir(articlesDir, { recursive: true });
     await writeFile(

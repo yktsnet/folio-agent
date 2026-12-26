@@ -12,6 +12,7 @@ function request(body: unknown, headers: Record<string, string> = {}): Request {
 }
 
 describe("createChatHandler", () => {
+  // Guarantee: The handler from createChatHandler returns 200 and {answer, route} for a valid message.
   it("returns a generated answer for a valid message", async () => {
     const handle = createChatHandler({
       db: createFakeD1(),
@@ -24,6 +25,8 @@ describe("createChatHandler", () => {
     expect(await response.json()).toEqual({ answer: "hello there", route: "works" });
   });
 
+  // Guarantee: The handler from createChatHandler records answers that violate the answer format in answer_violations in D1.
+  // Guarantee: The handler from createChatHandler does not record visitor input in answer_violations.
   it("records answers that broke the answer format in answer_violations, without the visitor's message", async () => {
     const db = createFakeD1() as ReturnType<typeof createFakeD1> & { answerViolations: AnswerViolationRow[] };
     const handle = createChatHandler({
@@ -44,6 +47,7 @@ describe("createChatHandler", () => {
     expect(JSON.stringify(db.answerViolations)).not.toContain("秘密の質問");
   });
 
+  // Guarantee: The handler from createChatHandler returns 400 for a message that is only whitespace.
   it("rejects an empty message with 400", async () => {
     const handle = createChatHandler({ db: createFakeD1(), generateAnswer: vi.fn() });
 
@@ -52,6 +56,7 @@ describe("createChatHandler", () => {
     expect(response.status).toBe(400);
   });
 
+  // Guarantee: The handler from createChatHandler returns 400 for a body that is not JSON.
   it("rejects a non-JSON body with 400", async () => {
     const handle = createChatHandler({ db: createFakeD1(), generateAnswer: vi.fn() });
 
@@ -62,6 +67,7 @@ describe("createChatHandler", () => {
     expect(response.status).toBe(400);
   });
 
+  // Guarantee: The handler from createChatHandler returns 400 for a message longer than 1000 characters.
   it("rejects a message over 1000 characters with 400", async () => {
     const handle = createChatHandler({ db: createFakeD1(), generateAnswer: vi.fn() });
 
@@ -70,6 +76,7 @@ describe("createChatHandler", () => {
     expect(response.status).toBe(400);
   });
 
+  // Guarantee: The handler from createChatHandler answers without throwing an exception even if there is no CF-Connecting-IP header.
   it("treats a request without CF-Connecting-IP as ip \"unknown\" without throwing", async () => {
     const handle = createChatHandler({
       db: createFakeD1(),
@@ -82,6 +89,7 @@ describe("createChatHandler", () => {
     expect(await response.json()).toEqual({ answer: "hello there", route: "works" });
   });
 
+  // Guarantee: createChatHandler treats the IP of a request without the CF-Connecting-IP header as "unknown".
   it("counts a request without CF-Connecting-IP under the ip \"unknown\"", async () => {
     const handle = createChatHandler({
       db: createFakeD1(),
@@ -95,6 +103,7 @@ describe("createChatHandler", () => {
     expect(((await second.json()) as { route: string }).route).toBe("rate_limited");
   });
 
+  // Guarantee: The handler from createChatHandler rate-limits consecutive requests from the same IP, and returns route: "rate_limited" while keeping 200 when the limit is exceeded.
   it("enforces the rate limit across requests from the same IP", async () => {
     const db = createFakeD1();
     const handle = createChatHandler({

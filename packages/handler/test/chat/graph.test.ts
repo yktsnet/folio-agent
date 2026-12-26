@@ -16,6 +16,7 @@ function makeDeps(overrides: Partial<ChatGraphDeps> = {}): ChatGraphDeps {
 }
 
 describe("buildChatGraph", () => {
+  // Guarantee: The graph from buildChatGraph classifies the route, generates an answer, and records it with logChat if within the rate limit.
   it("routes, generates, and logs when under the rate limit", async () => {
     const deps = makeDeps();
     const graph = buildChatGraph(deps);
@@ -34,6 +35,7 @@ describe("buildChatGraph", () => {
     });
   });
 
+  // Guarantee: The graph from buildChatGraph returns an answer that conforms to the answer format as is, with a single generation.
   it("returns a compliant answer as is, generating only once", async () => {
     const deps = makeDeps({ logAnswerViolation: vi.fn() });
     const graph = buildChatGraph(deps);
@@ -45,6 +47,10 @@ describe("buildChatGraph", () => {
     expect(deps.logAnswerViolation).not.toHaveBeenCalled();
   });
 
+  // Guarantee: The graph from buildChatGraph has an answer that violates the answer format regenerated only once, with the violating parts attached.
+  // Guarantee: The graph from buildChatGraph returns the regenerated answer.
+  // Guarantee: The graph from buildChatGraph records the regenerated answer with logChat.
+  // Guarantee: The graph from buildChatGraph records answer format violations with logAnswerViolation.
   it("points out a format violation and has the model correct it once", async () => {
     const generateAnswer = vi
       .fn()
@@ -69,6 +75,8 @@ describe("buildChatGraph", () => {
     expect(deps.logChat).toHaveBeenCalledWith(expect.objectContaining({ response: "詳細は Works ページにあります。" }));
   });
 
+  // Guarantee: The graph from buildChatGraph turns an answer that still violates the format after regeneration into plain text and returns it, without making a third call.
+  // Guarantee: An answer that the graph from buildChatGraph has turned into plain text conforms to the answer format.
   it("falls back to plain text when the corrected answer still breaks the format, without asking a third time", async () => {
     const generateAnswer = vi.fn().mockResolvedValue("**実績**は[About](https://example.com/about)です");
     const deps = makeDeps({
@@ -87,6 +95,7 @@ describe("buildChatGraph", () => {
     expect(deps.logChat).toHaveBeenCalledWith(expect.objectContaining({ response: "実績はAboutです" }));
   });
 
+  // Guarantee: The graph from buildChatGraph returns an answer even if recording a violation fails.
   it("still answers when recording a violation fails", async () => {
     const deps = makeDeps({
       generateAnswer: vi.fn().mockResolvedValueOnce("[Works](/)").mockResolvedValueOnce("Works ページです"),
@@ -99,6 +108,9 @@ describe("buildChatGraph", () => {
     expect(result.answer).toBe("Works ページです");
   });
 
+  // Guarantee: The graph from buildChatGraph does not expose a raw exception even if generation fails.
+  // Guarantee: The graph from buildChatGraph returns a fixed fallback message if generation fails.
+  // Guarantee: The graph from buildChatGraph records with logChat the fallback message used when generation fails.
   it("falls back to a canned answer (never a raw error) when generation fails", async () => {
     const deps = makeDeps({ generateAnswer: vi.fn().mockRejectedValue(new Error("RESOURCE_EXHAUSTED")) });
     const graph = buildChatGraph(deps);
@@ -111,6 +123,8 @@ describe("buildChatGraph", () => {
     );
   });
 
+  // Guarantee: The graph from buildChatGraph does not call generation and returns a fixed limit message if the rate limit is exceeded.
+  // Guarantee: The graph from buildChatGraph records a request that exceeded the rate limit with logChat with route: "rate_limited" and overLimit: true.
   it("short-circuits to a canned answer and skips generation when rate-limited", async () => {
     const deps = makeDeps({ checkRateLimit: vi.fn().mockResolvedValue({ allowed: false, reason: "long_window" }) });
     const graph = buildChatGraph(deps);
@@ -126,6 +140,7 @@ describe("buildChatGraph", () => {
   });
 
   describe("language: en", () => {
+    // Guarantee: If language is "en", the graph from buildChatGraph classifies English input into a route and passes it to generation.
     it("routes an English message to inquiry and generates in English mode", async () => {
       const deps = makeDeps({ language: "en" });
       const graph = buildChatGraph(deps);
@@ -136,6 +151,7 @@ describe("buildChatGraph", () => {
       expect(deps.generateAnswer).toHaveBeenCalledWith("I'd like to hire you", "inquiry", undefined);
     });
 
+    // Guarantee: If language is "en", the graph from buildChatGraph returns in English the fallback message used when generation fails.
     it("falls back to an English canned answer when generation fails", async () => {
       const deps = makeDeps({
         language: "en",
@@ -148,6 +164,7 @@ describe("buildChatGraph", () => {
       expect(result.answer).toMatch(/today's limit/);
     });
 
+    // Guarantee: If language is "en", the graph from buildChatGraph returns the limit message in English.
     it("short-circuits to an English canned answer when rate-limited", async () => {
       const deps = makeDeps({
         language: "en",

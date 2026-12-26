@@ -34,6 +34,13 @@ describe("folio-agent-init main (E2E)", () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  // Guarantee: folio-agent-init runs non-interactively, using only arguments and environment variables.
+  // Guarantee: folio-agent-init writes the config json with default values on the first run.
+  // Guarantee: folio-agent-init writes the API route scaffold on the first run.
+  // Guarantee: folio-agent-init writes GEMINI_API_KEY to .dev.vars if it is present.
+  // Guarantee: folio-agent-init writes .dev.vars to .gitignore.
+  // Guarantee: folio-agent-init does not write theme CSS with the default auto.
+  // Guarantee: folio-agent-init adds ingest to the build script.
   it("writes config json, API route scaffold, .dev.vars and .gitignore for a fresh setup, with no theme CSS by default", async () => {
     await main([], { GEMINI_API_KEY: "abc123" });
 
@@ -54,6 +61,8 @@ describe("folio-agent-init main (E2E)", () => {
     expect(pkg.scripts.build).toBe("folio-agent-ingest folio-agent.config.json dist/knowledge.json");
   });
 
+  // Guarantee: folio-agent-init writes theme CSS with a --theme preset.
+  // Guarantee: folio-agent-init removes the theme CSS when set back to --theme auto.
   it("writes the theme CSS for a theme preset, and removes it again with --theme auto", async () => {
     await main(["--theme", "custom", "--accent", THEME.accent, "--surface", THEME.surface, "--text", THEME.text], {});
     expect(await readFile("folio-agent.theme.css", "utf-8")).toBe(buildThemeCss(THEME));
@@ -64,6 +73,8 @@ describe("folio-agent-init main (E2E)", () => {
     expect(JSON.parse(await readFile("folio-agent.config.json", "utf-8")).theme).toBeUndefined();
   });
 
+  // Guarantee: folio-agent-init keeps the values that were not passed and the fields that init does not handle if there is an existing config.
+  // Guarantee: folio-agent-init does not write the API route scaffold if there is an existing config.
   it("keeps an existing config's values and unmanaged fields on a re-run, and skips the API route scaffold", async () => {
     const previous: IngestConfig = {
       distDir: "old-dist",
@@ -86,6 +97,8 @@ describe("folio-agent-init main (E2E)", () => {
     expect(existsSync(".dev.vars")).toBe(false);
   });
 
+  // Guarantee: The output destination of the ingest that folio-agent-init adds to the build script is <distDir>/knowledge.json.
+  // Guarantee: folio-agent-init does not add ingest if the build script already contains folio-agent-ingest, even if the arguments differ.
   it("writes knowledge.json under distDir, and doesn't add a second ingest to a build script that already has one", async () => {
     await main(["--dist", "dist/client"], {});
     expect(JSON.parse(await readFile("package.json", "utf-8")).scripts.build).toBe(
@@ -98,6 +111,7 @@ describe("folio-agent-init main (E2E)", () => {
     expect(JSON.parse(await readFile("package.json", "utf-8")).scripts.build).toBe(existing);
   });
 
+  // Guarantee: folio-agent-init writes nothing with --dry-run.
   it("writes nothing with --dry-run", async () => {
     await main(["--dry-run", "--theme", "poimandres"], { GEMINI_API_KEY: "abc123" });
 
@@ -108,6 +122,7 @@ describe("folio-agent-init main (E2E)", () => {
     expect(existsSync("package.json")).toBe(false);
   });
 
+  // Guarantee: folio-agent-init writes nothing and sets process.exitCode = 1 on invalid arguments.
   it("sets process.exitCode to 1 and writes nothing on invalid arguments", async () => {
     await main(["--theme", "dracula"], {});
 
@@ -148,6 +163,7 @@ describe.skipIf(!existsSync(distCliPath))("folio-agent-init CLI (bin symlink exe
   // symlinks to the real file, so this spawns the compiled CLI through a symlink — mirroring how
   // `folio-agent-init` actually gets invoked once installed. `--help` proves main() ran without
   // writing into the temp directory.
+  // Guarantee: folio-agent-init runs main() even when executed through the symbolic link that npm creates in node_modules/.bin/.
   it("runs main() and prints usage when invoked via a bin-style symlink", async () => {
     const root = await mkdtemp(join(tmpdir(), "folio-agent-init-cli-bin-"));
     try {

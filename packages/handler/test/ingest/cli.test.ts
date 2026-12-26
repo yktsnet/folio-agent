@@ -31,6 +31,7 @@ afterEach(async () => {
 });
 
 describe("folio-agent-ingest main", () => {
+  // Guarantee: folio-agent-ingest <config.json> <output.json> reads config.json, generates the knowledge, and writes it to output.json as JSON.
   it("reads config.json, generates knowledge, and writes it to output.json", async () => {
     const distDir = join(root, "dist");
     await mkdir(distDir, { recursive: true });
@@ -48,6 +49,7 @@ describe("folio-agent-ingest main", () => {
     expect(written.warnings).toEqual([]);
   });
 
+  // Guarantee: folio-agent-ingest sets process.exitCode = 1 and does not write output.json if an argument is missing.
   it("sets process.exitCode to 1 and does not write output.json when arguments are missing", async () => {
     process.argv = ["node", "cli.js"];
 
@@ -57,6 +59,7 @@ describe("folio-agent-ingest main", () => {
     await expect(readFile(outputPath, "utf-8")).rejects.toThrow();
   });
 
+  // Guarantee: folio-agent-ingest prints the usage to stderr if an argument is missing.
   it("prints the usage to stderr when arguments are missing", async () => {
     process.argv = ["node", "cli.js"];
     const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -76,6 +79,7 @@ describe.skipIf(!existsSync(distCliPath))("folio-agent-ingest CLI (bin symlink e
   // symlinks to the real file, so this spawns the compiled CLI through a symlink — mirroring how
   // `folio-agent-ingest` actually gets invoked once installed — to prove main() runs and the
   // output file gets written.
+  // Guarantee: folio-agent-ingest runs main() and writes the knowledge even when executed through the symbolic link that npm creates in node_modules/.bin/.
   it("runs main() and writes the output file when invoked via a bin-style symlink", async () => {
     const distDir = join(root, "dist");
     await mkdir(distDir, { recursive: true });
