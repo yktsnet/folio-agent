@@ -1,6 +1,6 @@
 import type { Language } from "../types.js";
 
-// 役割・口調・長さ。
+// Role, tone, length.
 export const PERSONA: Record<Language, string> = {
   ja:
     "あなたはポートフォリオサイト作者の代理として応対する受付エージェントです。" +

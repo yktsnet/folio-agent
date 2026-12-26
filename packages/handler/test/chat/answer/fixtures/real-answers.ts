@@ -1,5 +1,5 @@
-// 本番で実際に Gemini が返した回答（normalize_answer を通す前）。形式を崩した実例が見つかったら、ここへ足す。
-// 期待値は書かず、findAnswerFormatViolations で「直した後に違反が残らない」ことだけを確かめる。
+// Answers Gemini actually returned in production (before normalize_answer). Add new format-breaking cases here.
+// No expected values; only check with findAnswerFormatViolations that no violations remain after fixing.
 
 export const REAL_ANSWER_LINKS = [
   { url: "https://zenn.dev/yktsnet/articles/202604-nfc-attendance-raspberry-pi-2", title: "NFC勤怠キットの記事" },
@@ -8,7 +8,7 @@ export const REAL_ANSWER_LINKS = [
 
 export const REAL_ANSWERS: { found: string; answer: string }[] = [
   {
-    found: "0.6.2 本番: サイト内ページへの相対パスのリンク [Works](/) がそのまま残った",
+    found: "0.6.2 production: a relative-path link to an in-site page, [Works](/), was left as is",
     answer: `私の制作実績は、個人開発の道具から業務システムの近代化まで多岐にわたります。一部を抜粋してご紹介します。
 
 01 NFC Attendance Kit
@@ -27,7 +27,7 @@ export const REAL_ANSWERS: { found: string; answer: string }[] = [
 個別のプロジェクトや具体的な導入について詳しくお聞きになりたい場合は、Contactページからお問い合わせください。`,
   },
   {
-    found: "0.6.2 本番: サイト内ページを「タイトル • サイト名」の相対パスのリンクで並べた",
+    found: "0.6.2 production: listed in-site pages as relative-path links labeled 'title • site name'",
     answer: `事業の数字から直すべきものを決め、現場のやり方を変えずに作り、人が回せる形にして残すという順番を大切にしています。まず会計などの数字を見て原価構造から課題を特定し、現場が今使っているツールや手順をそのまま活かした形で自動化を後付けします。
 
 システムは納めて終わりではなく、現場で運用が定着するまで見守り、使いづらい部分を直しながらチームが自走できる形にして引き渡します。個人の受託から組織の制度づくりまで、この三つのプロセスを一人で一貫して通すのが私のやり方です。

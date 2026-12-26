@@ -99,7 +99,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
   #inputEl?: HTMLTextAreaElement;
   #sendEl?: HTMLButtonElement;
   #scrollLocked = false;
-  // 会話をやり直すたびに進める。やり直す前に送った質問の回答が遅れて届いても、描画しない
+  // Advanced on each conversation reset. A late answer to a question sent before the reset is not rendered
   #conversation = 0;
   #previousOverflow = "";
 
@@ -157,7 +157,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
     const titles = element("div", "titles");
     const headingEl = element("div", "heading");
     headingEl.textContent = heading;
-    // 学習元の説明は導入サイトごとに違い、リンクも含めたいので、属性ではなく slot で受ける
+    // The source description differs per site and may contain links, so take it by slot, not attribute
     const subheading = element("div", "subheading");
     const subheadingSlot = element("slot");
     subheadingSlot.name = "subheading";
@@ -303,7 +303,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
     this.#lockScroll(open && matches(COMPACT_QUERY));
 
     if (open) {
-      // タッチ端末で開いた瞬間にキーボードを出すと、パネルの登場とキーボードの動きが重なる
+      // Raising the keyboard right on open on touch devices overlaps the panel entrance with keyboard motion
       if (matches(FINE_POINTER_QUERY)) this.#inputEl?.focus();
       else this.#closeEl?.focus({ preventScroll: true });
     } else {
@@ -333,7 +333,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
     this.#scrollToEnd();
   }
 
-  // 全画面表示中に背後のページがスクロールすると、iOS でパネルごと画面外へずれる
+  // If the page behind scrolls while fullscreen, iOS shifts the whole panel off screen
   #lockScroll(lock: boolean): void {
     if (lock === this.#scrollLocked) return;
     const rootStyle = document.documentElement.style;

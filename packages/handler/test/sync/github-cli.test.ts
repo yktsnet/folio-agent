@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { syncGithubSnapshot } from "../../src/sync/github-cli.js";
 
-// npm run build の後にだけある。CI は build 前に test を流すので、無ければ bin の試験は飛ばす
+// Exists only after npm run build. CI runs test before build, so skip the bin test if absent
 const distCliPath = join(import.meta.dirname, "../../dist/sync/github-cli.js");
 
 let root: string;
@@ -59,7 +59,7 @@ describe("syncGithubSnapshot", () => {
 });
 
 describe.skipIf(!existsSync(distCliPath))("folio-agent-sync-github CLI (bin symlink execution)", () => {
-  // 子プロセスでは fetch を差し替えられないので、リンクの無いサイトで main() が出力を書くことだけを見る
+  // fetch cannot be replaced in a child process, so only check that main() writes output for a site with no links
   it("runs main() and writes the output file when invoked via a bin-style symlink", async () => {
     await writeDist("<p>no repos</p>");
     await writeFile(configPath, JSON.stringify({ distDir: join(root, "dist"), include: ["/"], github: {} }));

@@ -44,7 +44,7 @@ async function main(): Promise<void> {
   console.log(`wrote ${pages.length} github page(s) -> ${outputPath}`);
 }
 
-// node_modules/.bin のシンボリックリンク経由でも動くよう realpath で比べる（sync/cli.ts と同じ理由）
+// Compare by realpath so it works through the node_modules/.bin symlink (same reason as sync/cli.ts)
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   main().catch((error: unknown) => {
     console.error(error);

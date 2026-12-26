@@ -150,7 +150,7 @@ function resolveApiRoutePath(path: string | undefined, skip: boolean | undefined
   if (path !== undefined && skip) throw new InitArgsError("--api-route and --no-api-route can't be combined");
   if (skip) return undefined;
   if (path !== undefined) return path;
-  // 既存の設定がある再実行では、サイトが別の経路で handler を配線済みのことが多い
+  // On a rerun with existing config, the site has often already wired the handler another way
   return hasPreviousConfig ? undefined : DEFAULT_API_ROUTE_PATH;
 }
 

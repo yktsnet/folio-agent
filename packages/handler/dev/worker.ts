@@ -5,8 +5,8 @@ import { formatKnowledge } from "../src/ingest/format.js";
 
 const CONTACT_URL = "https://example.com/contact/";
 
-// 実サイトの knowledge.json と同じ形。このサイトのページ（パス）と外部の記事（URL）を両方持たせ、
-// 回答のリンクの扱い（サイト内は名前で案内、外部と Contact はリンク）を手元で確かめられるようにする
+// Same shape as a real site's knowledge.json. Holds both this site's pages (paths) and external articles (URLs)
+// so link handling in answers (in-site pages by name, external and Contact as links) can be checked locally
 const SAMPLE_KNOWLEDGE = {
   pages: [
     {

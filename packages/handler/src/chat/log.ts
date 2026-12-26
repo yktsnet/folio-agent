@@ -9,7 +9,7 @@ export async function logChat(db: D1Database, entry: ChatLogEntry, now: Date = n
     .run();
 }
 
-// 訪問者の入力は残さない。集計したいのは LLM がどう間違えたかで、誰が何を聞いたかではない
+// Do not keep visitor input. What we want to count is how the LLM erred, not who asked what
 export async function logAnswerViolation(
   db: D1Database,
   entry: AnswerViolationLogEntry,

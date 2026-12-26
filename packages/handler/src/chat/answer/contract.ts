@@ -1,10 +1,10 @@
 import type { AnswerLink } from "./links.js";
 
-// 回答の形式（handler と widget のあいだの決まり）を、検査できる形で書いたもの。
-//   - プレーンテキスト。段落は空行1つで区切る
-//   - 記法はリンクの [表示する文字](URL) だけ。URL は answerLinks にあるものだけ
-//   - URL をそのまま見せない
-// check_answer がこれで違反を探し、違反があれば LLM に指摘して作り直させる。
+// The answer format (the contract between handler and widget), written in a checkable form.
+//   - Plain text. Paragraphs are separated by one blank line
+//   - The only markup is a link, [label](URL). Only URLs in answerLinks
+//   - Never show a bare URL
+// check_answer finds violations with this, then points them out to the LLM and has it rewrite.
 export const LINK_SYNTAX = /\[([^\]\n]+)\]\(([^)\n]*)\)/g;
 export const BARE_URL = /https?:\/\/[^\s<>"'（）「」『』【】、。]+/g;
 
@@ -35,7 +35,7 @@ export function tidyAnswer(answer: string): string {
 /** Returns what in `answer` breaks the answer format; an empty list means it complies. */
 export function findAnswerFormatViolations(answer: string, links: AnswerLink[]): AnswerViolation[] {
   const violations: AnswerViolation[] = [];
-  // リンクは表示する文字に置き換えてから残りを調べる（空にすると、後ろの文字が行頭にあるように見える）
+  // Replace links with their label before checking the rest (removing them makes following text look line-initial)
   const rest = answer.replace(LINK_SYNTAX, (whole: string, label: string, url: string) => {
     if (!findAllowedLink(url, links)) violations.push({ kind: "disallowed_link", excerpt: whole });
     return label;

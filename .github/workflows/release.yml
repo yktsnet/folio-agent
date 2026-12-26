@@ -30,14 +30,14 @@ jobs:
 
       - run: npm ci
       - run: npm run typecheck
-      # bin symlink の回帰テストはビルド成果物を spawn するため、test より先に build する
+      # The bin symlink regression test spawns build output, so build before test
       - run: npm run build
       - run: npm test
 
       - name: Publish (Trusted Publishing / OIDC, npm >= 11.5.1 required)
         run: npm publish --provenance -w @folio-agent/handler -w @folio-agent/widget
 
-      # 手で作った Release がある場合に二重作成で落ちないよう、無いときだけ作る
+      # Create only if missing, so a hand-made Release does not fail the run as a duplicate
       - name: Create GitHub Release
         run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --latest
         env:
