@@ -1,9 +1,9 @@
-// テーマ注入: 利用側サイトのグローバルCSSで
+// Theme injection: in the host site's global CSS, set
 //   folio-agent-widget { --folio-agent-accent: #...; }
-// のようにカスタムプロパティを指定するとShadow DOM内に継承されテーマが反映される。
-// 決めるのは surface / text / accent の3色で足り、境界線・吹き出し・入力欄などは
-// すべてこの3色から color-mix で導出する。未指定の場合はホスト配色（CSSシステムカラー）
-// から導出し、サイトのライト/ダークいずれの配色にも自動で馴染む。
+// custom properties like this; they are inherited into the Shadow DOM and apply the theme.
+// Only three colors need choosing (surface / text / accent); borders, bubbles, inputs, etc.
+// are all derived from them with color-mix. If unset, they derive from the host colors (CSS system colors),
+// blending automatically with a light or dark site.
 export const WIDGET_STYLES = `
   :host {
     all: initial;
@@ -33,8 +33,8 @@ export const WIDGET_STYLES = `
   svg {
     display: block;
   }
-  /* ホスト側の ::selection は Shadow DOM の中へ届かないので、ここで accent から作る。
-     指定しないとブラウザ既定の青になり、サイトの配色から浮く */
+  /* The host's ::selection does not reach into the Shadow DOM, so build it from accent here.
+     Otherwise it is the browser default blue, which clashes with the site's colors */
   ::selection {
     background: color-mix(in srgb, var(--_accent) 32%, transparent);
     color: var(--_text);
@@ -279,7 +279,7 @@ export const WIDGET_STYLES = `
     background: transparent;
     color: var(--_text);
     caret-color: var(--_accent);
-    /* 16px 未満だと iOS Safari がフォーカス時にページを拡大する */
+    /* Below 16px, iOS Safari zooms the page on focus */
     font-size: 16px;
     line-height: 1.5;
   }
@@ -335,7 +335,7 @@ export const WIDGET_STYLES = `
       right: 16px;
       bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     }
-    /* 高さと上端は visualViewport から JS が流し込む。キーボード表示中も入力欄を見える位置に保つため */
+    /* JS feeds height and top from visualViewport, to keep the input visible while the keyboard is up */
     .panel {
       top: var(--vv-top, 0px);
       right: 0;

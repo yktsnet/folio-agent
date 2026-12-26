@@ -1,7 +1,7 @@
 import type { AnswerViolation, AnswerViolationKind } from "../answer/contract.js";
 import type { Language } from "../types.js";
 
-// check_answer が違反を見つけたとき、LLM に作り直させるための指摘文。
+// Feedback text that has the LLM rewrite when check_answer finds violations.
 const KIND_TEXT: Record<Language, Record<AnswerViolationKind, string>> = {
   ja: {
     disallowed_link:

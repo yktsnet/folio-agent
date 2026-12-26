@@ -1,6 +1,6 @@
 import type { Language } from "../types.js";
 
-// 知識に書いてあることだけで答え、創作しない。
+// Answer only from what the knowledge says; invent nothing.
 export const GROUNDING: Record<Language, string> = {
   ja:
     "以下の知識に書かれていることだけから答えてください。書かれていないことは推測・創作せず、" +

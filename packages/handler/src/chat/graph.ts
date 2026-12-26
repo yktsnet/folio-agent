@@ -23,7 +23,7 @@ const GENERATION_FAILED_MESSAGE: Record<Language, string> = {
   en: "You may have reached today's limit, or a temporary issue has occurred. Please contact us via the Contact page.",
 };
 
-// 1回目の回答と、指摘して作り直させた回答の2回まで。無料枠の回数の上限があるので、それ以上は呼ばない
+// At most two calls: the first answer and one rewrite after feedback. No more, due to the free tier request limit
 const MAX_ATTEMPTS = 2;
 
 const ChatState = Annotation.Root({
@@ -76,7 +76,7 @@ export function buildChatGraph(deps: ChatGraphDeps) {
             answer,
           });
         } catch (error) {
-          // 記録に失敗しても（migration 未適用など）訪問者への回答は止めない
+          // A failed record (e.g. migration not applied) must not block the answer to the visitor
           console.error("logAnswerViolation failed", error);
         }
       }

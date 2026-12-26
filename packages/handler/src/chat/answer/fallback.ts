@@ -24,13 +24,13 @@ export function toPlainAnswer(answer: string, links: AnswerLink[] = []): string 
     return `\u0000${kept.length - 1}\u0000`;
   };
 
-  // リンク先の形は問わず、すべてのリンク記法を拾う。許可されたもの以外（相対パス・mailto: なども）は文字だけにする
+  // Catch every link syntax whatever the target. Anything not allowed (relative paths, mailto:, etc.) becomes text only
   let text = answer.replace(LINK_SYNTAX, (_, label: string, url: string) => {
     const link = findAllowedLink(url.trim(), links);
     return link ? keep(label, link.url) : label;
   });
 
-  // URL をそのまま書かれた場合は、許可されたものだけタイトルのリンクに置き換え、それ以外は消す
+  // For bare URLs, turn only allowed ones into title links and remove the rest
   text = text.replace(BARE_URL, (match: string) => {
     const url = match.replace(TRAILING_PUNCTUATION, "");
     const rest = match.slice(url.length);
@@ -38,12 +38,12 @@ export function toPlainAnswer(answer: string, links: AnswerLink[] = []): string 
     return link ? keep(link.title, link.url) + rest : rest;
   });
 
-  // 消した URL の跡の空括弧を先に取る。後に回すと、括弧の後ろにあった見出しやリストの記号が行頭に出てくる
+  // Drop empty parentheses left by removed URLs first. Doing it later surfaces heading or list marks after them at line start
   text = stripInlineMarkdown(text.replace(/（\s*）|\(\s*\)/g, ""))
     .replace(/^[ \t]*(?:#{1,6}[ \t]+)+/gm, "")
     .replace(/^[ \t]*(?:[-*][ \t]+)+/gm, "・")
-    // この時点で残る "](" は、閉じていないリンク記法などの切れ端。残すと、戻したリンクとつながって
-    // 許可していないリンク記法ができてしまう
+    // Any "](" left here is a fragment such as unclosed link syntax. If kept, it joins the restored links
+    // and forms a link that is not allowed
     .replace(/\]\(/g, "] (")
     .replace(PLACEHOLDER, (_, index: string) => kept[Number(index)]);
 

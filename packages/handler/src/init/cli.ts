@@ -104,7 +104,7 @@ export async function main(
 
   const pkg = (await readJson<PackageJsonLike>(PACKAGE_JSON_PATH)) ?? {};
   const scripts = pkg.scripts ?? {};
-  // API ルート雛形は <distDir>/knowledge.json を import するので、出力先もそこに揃える
+  // The API route template imports <distDir>/knowledge.json, so write the output there too
   const knowledgeOutputPath = posix.join(answers.distDir, "knowledge.json");
   const nextBuildScript = appendIngestToBuildScript(scripts.build, CONFIG_PATH, knowledgeOutputPath);
   const buildScriptChanged = nextBuildScript !== (scripts.build ?? "");

@@ -55,7 +55,7 @@ export async function generateKnowledge(config: IngestConfig): Promise<Knowledge
     const { pages: githubPages, failures } = await fetchGithubReadmes(githubRepos);
     pages.push(...githubPages);
     if (failures.length > 0) {
-      // 初回のビルドではまだスナップショットが無いことがある。無ければ空として扱い、各リポを警告に回す
+      // The first build may have no snapshot yet. Treat it as empty and report each repo in warnings
       const snapshotPath = config.github.snapshotPath;
       const snapshot =
         snapshotPath && (await pathExists(snapshotPath))

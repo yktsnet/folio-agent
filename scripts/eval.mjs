@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// 本物の Gemini に決まった質問を投げ、回答が回答の形式の決まりを守るかを確かめる。
-// PR やリリースの前に、変更に関わる質問を選んで実行し、結果を PR に貼る（docs/release.md）。
-// 質問は --question で自由に渡す。QUESTIONS は何も渡さなかったときの見本にすぎない。ビルド済みの dist を使う（npm run eval がビルドする）。
-// キーは環境変数 GEMINI_API_KEY か、packages/handler/dev/.dev.vars から読む。
+// Sends set questions to the real Gemini and checks that answers follow the answer format rules.
+// Before a PR or release, run it with questions relevant to the change and paste the result into the PR (docs/release.md).
+// Pass any question with --question. QUESTIONS is only a sample for when none is given. Uses the built dist (npm run eval builds it).
+// The key is read from the GEMINI_API_KEY environment variable or packages/handler/dev/.dev.vars.
 //
 //   npm run eval -- --knowledge <knowledge.json> [--question "…"] [--models a,b] [--contact-url URL] [--lang ja|en]
 //
-// 評価の出力は訪問者の入力を含まないが、回答には知識の内容が入る。PR に貼る前に目を通す。
+// The eval output holds no visitor input, but answers contain knowledge content. Read it before pasting into a PR.
 import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { collectAnswerLinks, createGeminiGenerator, formatKnowledge } from "../packages/handler/dist/index.js";
@@ -38,7 +38,7 @@ const { values } = parseArgs({
     models: { type: "string", default: "gemini-3.5-flash-lite" },
     "contact-url": { type: "string" },
     lang: { type: "string", default: "ja" },
-    // 無料枠は 1 分あたり 5〜15 回。既定の 13 秒間隔なら、作り直しで倍になっても 5 回の枠に収まる
+    // The free tier allows 5-15 requests per minute. The default 13 s interval fits a limit of 5 even when rewrites double calls
     interval: { type: "string", default: "13" },
     limit: { type: "string" },
     question: { type: "string" },
@@ -46,7 +46,7 @@ const { values } = parseArgs({
   },
 });
 
-// キーを会話やシェルの履歴に残さないよう、環境変数が無ければ dev ハーネスの .dev.vars（gitignore 済み）から読む
+// To keep the key out of chat and shell history, fall back to the dev harness .dev.vars (gitignored) if the env var is unset
 async function readDevVarsKey() {
   try {
     const text = await readFile(new URL("../packages/handler/dev/.dev.vars", import.meta.url), "utf-8");
@@ -80,7 +80,7 @@ for (const model of values.models.split(",").map((m) => m.trim()).filter(Boolean
   const generate = createGeminiGenerator({ apiKey, knowledge, model, contactUrl: values["contact-url"], language });
   const graph = buildChatGraph({
     checkRateLimit: async () => ({ allowed: true }),
-    // 呼び出しの失敗は、グラフが固定の文言に置き換えて「違反なし」に見えるので、ここで数える
+    // The graph replaces a failed call with fixed text that looks violation-free, so count failures here
     generateAnswer: async (...args) => {
       try {
         return await generate(...args);
@@ -127,7 +127,7 @@ for (const model of values.models.split(",").map((m) => m.trim()).filter(Boolean
     const kinds = row.mine.map((v) => `${v.attempt}回目: ${v.kinds.join(", ")}`).join(" / ") || "なし";
     const failure = row.failed.length > 0 ? `、呼び出しの失敗: ${row.failed.join(" / ")}` : "";
     report.push(`### ${row.question}`, "", `- 試行 ${row.attempts} 回、${row.seconds}s、違反: ${kinds}${failure}`, "", "```text", row.answer, "```", "");
-    // 違反した回答そのものを残す。どう間違えたかを推測でなく読んで確かめるため
+    // Keep the violating answers themselves, to read how they went wrong instead of guessing
     for (const violation of row.mine) {
       report.push(`<details><summary>${violation.attempt}回目の回答（${violation.kinds.join(", ")}）</summary>`, "", "```text", violation.answer, "```", "", "</details>", "");
     }
@@ -137,5 +137,5 @@ for (const model of values.models.split(",").map((m) => m.trim()).filter(Boolean
 const text = report.join("\n");
 if (values.out) await writeFile(values.out, text);
 console.log(text);
-// 返す回答に違反が残るのは check_answer / fallback の不具合。呼び出しに失敗した質問は評価できていない。どちらもリリースを止める
+// A violation left in a returned answer is a check_answer / fallback bug. A question with a failed call was not evaluated. Both block the release
 if (finalViolations > 0 || failedCalls > 0) process.exitCode = 1;

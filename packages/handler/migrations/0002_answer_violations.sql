@@ -1,5 +1,5 @@
--- LLM の回答が回答の形式の決まりを破った記録。どの間違いが多いかを集計し、
--- 多いものだけをプロンプトやコードで手当てするために使う。訪問者の入力は持たない。
+-- Records of LLM answers that broke the answer format rules. Used to count which mistakes are frequent
+-- and address only those in the prompt or code. Holds no visitor input.
 CREATE TABLE IF NOT EXISTS answer_violations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL,

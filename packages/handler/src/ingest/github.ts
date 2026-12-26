@@ -3,7 +3,7 @@ import { createUrlMatcher } from "./glob.js";
 import { readTextFile, scanDist } from "./scan-dist.js";
 import type { IngestConfig, KnowledgePage } from "./types.js";
 
-// リポではない github.com のトップレベルのパス。網羅はしない（取りこぼしは README 取得の 404 で warnings に出る）
+// Top-level github.com paths that are not repos. Not exhaustive (misses show up in warnings as README fetch 404s)
 const RESERVED_OWNERS = new Set([
   "about",
   "apps",

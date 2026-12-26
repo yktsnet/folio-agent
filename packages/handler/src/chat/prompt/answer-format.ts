@@ -1,6 +1,6 @@
 import type { Language } from "../types.js";
 
-// 回答の形式（handler と widget のあいだの決まり）。指示で頼む側で、守らせるのは answer/contract.ts と check_answer。
+// The answer format (contract between handler and widget). This side asks by instruction; answer/contract.ts and check_answer enforce it.
 export const ANSWER_FORMAT: Record<Language, string> = {
   ja:
     "Markdown記法（`**`・`#`・`-`のリストなど）は使わず、プレーンテキストで答えてください。" +
@@ -18,8 +18,8 @@ export const ANSWER_FORMAT: Record<Language, string> = {
     'Only link the Contact page and pages outside this site that appear in the knowledge as "URL: https://…".',
 };
 
-// Contact は経路に関係なく案内されうる。URL を渡さないと LLM は /contact のような URL を作ってしまうので、
-// 書き方の見本をそのまま渡す
+// Contact can be suggested on any route. Without the URL the LLM invents one such as /contact,
+// so pass a ready-made example of how to write it
 export function buildContactLinkExample(language: Language, contactUrl: string): string {
   return language === "en"
     ? `When pointing to the Contact page, write it exactly like this: [Contact page](${contactUrl})`

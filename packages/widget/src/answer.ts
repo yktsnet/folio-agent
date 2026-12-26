@@ -1,6 +1,6 @@
-// handler が返す回答の形式（プレーンテキスト、記法はリンクの [表示する文字](http(s)://…) だけ）を描く。
-// HTML は解釈せず、テキストノードと <a> を組み立てる。形式を守らせるのは handler の check_answer で、
-// ここでは古い handler が URL をそのまま返した場合にだけ、その URL をリンクにする。
+// Renders the answer format returned by the handler (plain text; the only markup is [label](http(s)://…)).
+// HTML is not interpreted; builds text nodes and <a>. The handler's check_answer enforces the format;
+// here a bare URL is linked only for when an old handler returns one.
 const TOKEN = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"'（）「」『』【】、。]+/g;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]]+$/;
 
@@ -16,7 +16,7 @@ function link(url: string, label: string): HTMLAnchorElement {
   const a = document.createElement("a");
   a.href = url;
   a.textContent = label;
-  // サイト内（Contact など）は訪問者がいまいるタブで開き、外部だけ新しいタブにする
+  // Open in-site targets (Contact etc.) in the visitor's current tab; only external ones in a new tab
   if (!isSameOrigin(url)) {
     a.target = "_blank";
     a.rel = "noopener noreferrer";

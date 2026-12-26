@@ -63,8 +63,8 @@ describe("answers the model actually returned", () => {
   });
 });
 
-// 決まった入力の例では、想定していない形の崩れを見落とす。部品を無作為に組み合わせた回答で、
-// 「直した後に違反が残らない」「2回直しても変わらない」を確かめる。
+// Fixed examples miss unexpected kinds of breakage. With answers assembled from random parts, check that
+// no violations remain after fixing, and that fixing twice changes nothing.
 const FRAGMENTS = [
   "実績は3件です。",
   "Works",

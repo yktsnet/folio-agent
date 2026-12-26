@@ -1,16 +1,16 @@
 ---
 name: release
-description: folio-agent を npm へリリースする。前回タグからの変更でバージョンを決め、2パッケージのバージョンを上げる PR を出し、マージ後のタグ push を案内し、Release ワークフローと npm 公開を確認する。
+description: Release folio-agent to npm. Decide the version from changes since the last tag, open a PR bumping both packages, guide the tag push after merge, and check the Release workflow and npm publication.
 disable-model-invocation: true
 ---
 
 # release
 
-npm publish は `v*` タグの push を契機に `.github/workflows/release.yml` が行う（`docs/release.md`）。
-main への直 push は `.claude/settings.json` が拒否するので、バージョン上げは PR を経由する。
-**マージとタグ push は user が行う。** Claude は PR を出すところと、公開の確認を受け持つ。
+npm publish is done by `.github/workflows/release.yml`, triggered by a `v*` tag push (`docs/release.md`).
+`.claude/settings.json` rejects direct pushes to main, so the version bump goes through a PR.
+**Merge and tag push are done by the user.** Claude handles opening the PR and checking the publication.
 
-## 1. 変更を見てバージョンを決める
+## 1. Review changes and decide the version
 
 ```bash
 git fetch --tags -q
@@ -18,31 +18,31 @@ LAST=$(git describe --tags --abbrev=0 origin/main)
 git log "$LAST"..origin/main --oneline --no-merges
 ```
 
-- Dependabot の依存更新だけならリリースしない。user にそう伝えて止まる
-- 0.x の間は、公開面（属性・トークン・`src/index.ts` の export・CLI 引数・config）が変わる、または見た目や挙動が大きく変わるなら minor、修正だけなら patch
-- 利用側の書き換えが要る変更は、ここで一覧にしておく（PR 本文と 4 の案内に使う）
+- If there are only Dependabot dependency updates, do not release. Tell the user so and stop
+- While at 0.x: minor if the public surface (attributes, tokens, `src/index.ts` exports, CLI arguments, config) changes, or appearance or behavior changes significantly; patch for fixes only
+- List here any change that requires consumers to rewrite something (used in the PR body and the guidance in step 4)
 
-提案するバージョンと理由を示し、user の確認を得てから次へ進む。
+Present the proposed version and reason, and get the user's confirmation before going on.
 
-## 2. 本物のモデルで確かめる
+## 2. Check with the real model
 
-LLM の入出力（プロンプト・知識の渡し方・回答の検査・既定のモデル）に関わる変更が前回タグから入っていれば、
-バージョンを上げる前に本物の Gemini で確かめる。**確かめることは必須で、何をどれだけ聞くかは変更に合わせて選ぶ。**
-決まった質問の一覧は持たない（入力は変更ごとに変わる）。
+If changes touching LLM input or output (prompt, how knowledge is passed, answer checks, default model) have landed since the last tag,
+check with the real Gemini before bumping the version. **Checking is mandatory; what and how much to ask is chosen to fit the change.**
+There is no fixed list of questions (inputs differ per change).
 
 ```bash
-npm run eval -- --knowledge <導入サイトの knowledge.json> --contact-url <Contact の URL> --question "<変更に関わる質問>"
+npm run eval -- --knowledge <knowledge.json of an adopting site> --contact-url <Contact URL> --question "<question relevant to the change>"
 ```
 
-- キーは `packages/handler/dev/.dev.vars` の `GEMINI_API_KEY` から読む。無ければ user に書いてもらう（会話にキーを貼らせない）
-- 無料枠の回数を使うので、確かめたいことに足りる最小の問数にする
-- **最終的な回答に違反が残るか、呼び出しに失敗したら（スクリプトが失敗で終わる）、リリースしない**。原因を直してから確かめ直す
-- 1回目の違反や作り直しは失敗ではないが、どう間違えたかをレポートで読み、多ければ手当てを検討する
-- 結果（レポートの要点と、確かめた質問）を PR の `## 評価` に貼る
+- The key is read from `GEMINI_API_KEY` in `packages/handler/dev/.dev.vars`. If absent, have the user write it there (do not have them paste the key into the chat)
+- This uses free tier quota, so use the minimum number of questions that covers what you want to check
+- **If a violation remains in a final answer, or a call fails (the script exits with failure), do not release**. Fix the cause and check again
+- A first-attempt violation or a rewrite is not a failure, but read in the report how it went wrong, and consider a remedy if there are many
+- Paste the result (key points of the report and the questions checked) into the PR's `## 評価`
 
-LLM の入出力に関わる変更が無ければ、この段は飛ばし、PR にその旨を書く。
+If no change touches LLM input or output, skip this step and say so in the PR.
 
-## 3. バージョンを上げて PR を出す
+## 3. Bump the version and open a PR
 
 ```bash
 git switch -c claude/release-v<x.y.z> origin/main
@@ -51,26 +51,26 @@ npm run typecheck && npm run build && npm run test
 git add packages/handler/package.json packages/widget/package.json package-lock.json
 ```
 
-コミットの件名は `chore(release): v<x.y.z>`。本文に次を書き、そのまま PR 本文にする。
+The commit subject is `chore(release): v<x.y.z>`. Write the following in the commit body in Japanese and use it as the PR body as is.
 
-- `## 変更内容`: 前回タグからの利用者に見える変更（依存更新は1行にまとめる）
-- `## 利用側で必要な対応`: 属性・トークン・設定の書き換え。無ければ「なし」
-- `## 評価`: 2 の結果。飛ばしたならその理由
-- `## 検証手順`: マージ後に user が打つタグ push のコマンド（4 と同じもの）
+- `## 変更内容`: user-visible changes since the last tag (dependency updates in one line)
+- `## 利用側で必要な対応`: rewrites of attributes, tokens or settings. If none, 「なし」
+- `## 評価`: the result of step 2. If skipped, the reason
+- `## 検証手順`: the tag push commands the user runs after merge (same as step 4)
 
-push して `gh pr create` し、PR の URL を伝えて止まる。
+Push, run `gh pr create`, give the PR URL and stop.
 
-## 4. マージ後: タグ push を案内する
+## 4. After merge: guide the tag push
 
-`gh pr view <番号> --json state` で PR がマージ済み（`MERGED`）であることを確かめてから、次のコマンドを提示する。
-マージ前にタグを打つと、Release ワークフローがバージョンの不一致で止まる。Claude は実行しない。
+Confirm with `gh pr view <number> --json state` that the PR is merged (`MERGED`), then present the following commands.
+Tagging before merge makes the Release workflow stop on a version mismatch. Claude does not run them.
 
 ```bash
 git switch main && git pull --ff-only
 git tag v<x.y.z> && git push origin v<x.y.z>
 ```
 
-## 5. 公開を確認する
+## 5. Check the publication
 
 ```bash
 gh run list --workflow release.yml --limit 1
@@ -80,14 +80,14 @@ npm view @folio-agent/widget@<x.y.z> version --prefer-online
 gh release view v<x.y.z>
 ```
 
-`npm view <pkg> version` は公開直後しばらく前の版を返すことがあるので、版を指定して `--prefer-online` で引く。
-2パッケージが `<x.y.z>` を返し、GitHub Release（ワークフローが自動生成する）が Latest になっていれば完了。1 で挙げた「利用側で必要な対応」を添えて、利用サイトの更新へ進めることを伝える。
+`npm view <pkg> version` can return the previous version for a while right after publishing, so query with the version specified and `--prefer-online`.
+Done when both packages return `<x.y.z>` and the GitHub Release (auto-generated by the workflow) is Latest. Include the 「利用側で必要な対応」 listed in step 1 and tell the user they can move on to updating the adopting sites.
 
-## 失敗したとき
+## When it fails
 
-- `tag v… does not match package versions`: バージョン上げの PR がマージされる前にタグを打っている。
-  user にタグの削除（`git push origin :refs/tags/v<x.y.z>` と `git tag -d v<x.y.z>`）を依頼し、マージ後に打ち直してもらう
-- `ENEEDAUTH`: npmjs.com の Trusted Publisher 登録が無い（`docs/release.md` の初回手順）
-- typecheck / test で落ちた: main 自体が壊れている。リリースを止め、修正の PR を先に出す
-- 片方のパッケージだけ公開された: 同じバージョンは再公開できない。patch を上げて出し直す
-- publish は通ったが GitHub Release が無い: `gh release create v<x.y.z> --verify-tag --generate-notes --latest` で作る
+- `tag v… does not match package versions`: the tag was pushed before the version bump PR was merged.
+  Ask the user to delete the tag (`git push origin :refs/tags/v<x.y.z>` and `git tag -d v<x.y.z>`) and to tag again after merge
+- `ENEEDAUTH`: no Trusted Publisher registration on npmjs.com (first-time steps in `docs/release.md`)
+- typecheck / test failed: main itself is broken. Stop the release and get a fix PR out first
+- Only one package was published: the same version cannot be republished. Bump the patch and release again
+- publish succeeded but there is no GitHub Release: create it with `gh release create v<x.y.z> --verify-tag --generate-notes --latest`

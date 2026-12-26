@@ -138,7 +138,7 @@ describe("generateKnowledge", () => {
   });
 
   describe("github", () => {
-    // README の本文を URL ごとに返す fetch。表に無いリポは 404
+    // fetch returning each README body by URL. Repos not in the table get 404
     function stubReadmes(readmes: Record<string, string>) {
       const fetchMock = vi.fn(async (input: string | URL | Request) => {
         const slug = String(input).match(/repos\/([^/]+\/[^/]+)\/readme$/)?.[1] ?? "";
