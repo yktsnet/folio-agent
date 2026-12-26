@@ -52,3 +52,11 @@ The Gemini API key goes in `packages/handler/dev/.dev.vars` (gitignored; see `.d
 | Logic | `npm run test` |
 | Run check (with D1 / Gemini) | dev harness (run by the user; describe in the PR's `## 検証手順`) |
 | LLM answers (real Gemini) | `npm run eval -- --knowledge … --question "…"`. For changes touching LLM input or output, run it before opening the PR and paste the result into the PR. Choose questions to fit the change (key in `packages/handler/dev/.dev.vars`) |
+
+## Guarantees
+
+What the public surface promises is written as `// Guarantee: <one English sentence>` right before the test that holds it. It covers the functions, constants and Web Component re-exported by `src/index.ts` of `packages/handler` and `packages/widget`, and the `bin` CLIs of `packages/handler`. Internal functions that are not re-exported there are not guarantees, except that how ingest and `folio-agent-sync-github` collect and fetch GitHub READMEs is covered, since it is observable from outside. Page appearance and behavior checked by eye, type checks and the real-Gemini check `npm run eval` are not guarantees.
+
+- Before adding, changing or removing a guarantee, put the English sentence and its Japanese translation in the issue's 保証 section and get the user's approval
+- After editing the comments, regenerate `docs/guarantees.md` with `python3 .claude/scripts/guarantees.py list --write`. Do not edit it by hand
+- Before committing, run `python3 .claude/scripts/guarantees.py changed` and ask the user about any existing guarantee it reports that was not approved

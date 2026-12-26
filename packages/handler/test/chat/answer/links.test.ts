@@ -13,6 +13,9 @@ const DOC: KnowledgeDocument = {
 };
 
 describe("collectAnswerLinks", () => {
+  // Guarantee: collectAnswerLinks collects the pages in the knowledge that start with http(s):// (outside this site) as links that may remain in answers.
+  // Guarantee: collectAnswerLinks adds Contact to the links that may remain in answers if contactUrl is passed.
+  // Guarantee: collectAnswerLinks does not include pages within this site in the links that may remain in answers.
   it("lists external pages from the knowledge and the Contact page, leaving this site's pages out", () => {
     expect(collectAnswerLinks(DOC, "https://example.com/contact/")).toEqual([
       { url: "https://zenn.dev/foo/articles/bar", title: "記事のタイトル" },
@@ -20,6 +23,8 @@ describe("collectAnswerLinks", () => {
     ]);
   });
 
+  // Guarantee: collectAnswerLinks matches the display name of Contact to the language.
+  // Guarantee: collectAnswerLinks does not include Contact if there is no contactUrl.
   it("titles the Contact page in English with language en, and omits it without a contactUrl", () => {
     expect(collectAnswerLinks(DOC, "https://example.com/contact/", "en").at(-1)?.title).toBe("Contact page");
     expect(collectAnswerLinks(DOC)).toHaveLength(1);
