@@ -1,66 +1,66 @@
-[🇯🇵 日本語](design-decisions.md) | [🇬🇧 English](design-decisions.en.md)
+[🇬🇧 English](design-decisions.md) | [🇯🇵 日本語](design-decisions.ja.md)
 
 # Design Decisions
 
-folio-agent の設計判断の全文。各判断は「何を選んだか」だけでなく「何を捨てたか・どの境界で再検討するか」まで記す。要点だけ知りたい場合は [README の Design Decisions](../README.md#design-decisions) を参照。
+The full text of folio-agent's design decisions. Each one records not only what was chosen but also what was rejected and at which boundary to revisit it. For the key points only, see [Design Decisions in the README](../README.md#design-decisions).
 
-## LLM の出力をコードで検査し、差し戻す理由
+## Why code checks the model's output and sends it back
 
-LLM の出力は確率的で、プロンプトで頼んだ形式が守られる保証はない。受付チャットで困るのは、形の崩れ（Markdown の記号が混ざる）と参照先の誤り（存在しない URL、いま見ているサイトへのリンク）で、どちらも訪問者の信頼を直接損なう。そこで LLM に任せるのは文章の中身だけにし、回答を4段で扱う。
+LLM output is probabilistic; nothing guarantees the format a prompt asks for. What hurts a reception chat is a broken shape (stray Markdown) and wrong references (URLs that don't exist, links to the page the visitor is already on), and both erode trust directly. So the model is trusted with the prose only, and an answer goes through four stages.
 
-1. **材料**: 指示に従えるだけの材料を渡す。渡していない情報（記事のタイトルなど）を使えという指示は守りようがない
-2. **指示**（`chat/prompt/`）: 形式を頼む。守られる前提は置かない
-3. **検査と差し戻し**（`chat/answer/contract.ts`、グラフの `check_answer` ノード）: 生成の後ろで、回答を handler と widget のあいだで決めた形式にコードで照らす。違反があれば、どこがどう違反かを LLM に伝えて1回だけ作り直させる（`chat/prompt/correction.ts`）。直すのは LLM で、意味を保ったまま直せる。作り直しても違反が残れば、最後の保険として文字だけにする（`chat/answer/fallback.ts`）
-4. **表示**（widget）: 決まった形式だけを前提に描く。HTML は解釈しない
+1. **Material**: give the model what it needs to comply. An instruction to use information it never received (such as article titles) cannot be followed
+2. **Instruction** (`chat/prompt/`): ask for the format, without assuming it will be followed
+3. **Check and send back** (`chat/answer/contract.ts`, the `check_answer` node in the graph): after generation, code checks the answer against the format agreed between handler and widget. On a violation, the model is told what is wrong and where, and regenerates once (`chat/prompt/correction.ts`). The model does the fixing, so meaning survives. If the regenerated answer still violates, it is reduced to plain text as a last resort (`chat/answer/fallback.ts`)
+4. **Render** (widget): draws only that format. No HTML is parsed
 
-回答の形式は次のとおり。プレーンテキストで、段落は空行で区切る。記法は `[表示する文字](URL)` のリンクだけで、リンク先は `answerLinks`（知識に含まれるこのサイトの外のページと Contact）に限る。このサイト内のページは、訪問者がすでに見ているのでリンクにせず名前で案内する。材料の側でも、このサイトのページには URL を渡さない。
+The answer format: plain text, paragraphs separated by blank lines, and one notation only, links as `[text to show](URL)`, pointing only to `answerLinks` (pages outside this site that are in the knowledge, plus Contact). This site's own pages are named rather than linked, since the visitor is already on the site; the material side hands the model no URL for them either.
 
-コードで崩れを書き直す方式は取らない。崩れ方は無数にあり、書き直しの規則を足すたびに新しい抜けが出るうえ、意味を理解しないので自然な言い方に直せない。代わりに、違反を `answer_violations` に記録し（訪問者の入力は持たない）、多い間違いだけをプロンプトや決定的な処理で手当てする。作り直しは無料枠の回数を消費するので1回に限る。
+Rewriting broken output in code is deliberately avoided. There are endless ways to break the format, every rewrite rule opens a new gap, and rewriting without understanding cannot produce natural wording. Instead, violations are recorded in `answer_violations` (without the visitor's input), and only common mistakes get handled in the prompt or in deterministic code. Regeneration spends free-tier quota, so it happens once at most.
 
-検査を widget ではなく handler に置くのは、許可してよい参照先を知っているのが handler だけだから。グラフのノードにするのは、作り直しのループと最後の保険を、ルールが増えても同じ形で保つため。作者の [order-system-rag](https://github.com/yktsnet/order-system-rag) が、LLM の生成した SQL を実行前に決定的に検査するのと同じ考え方で、LLM の後ろには必ずコードの検問を置く。
+Checking lives in the handler rather than the widget because only the handler knows which references are allowed. It is a graph node so that the regeneration loop and the last resort keep the same shape as rules are added. It is the same idea as the author's [order-system-rag](https://github.com/yktsnet/order-system-rag), which checks model-generated SQL deterministically before running it: code always stands behind the model.
 
-## CAG を選ぶ理由
+## Why CAG
 
-知識源がLLMのコンテキストに余裕で収まる規模では、検索基盤を足すのは過剰。ベクトルDBとembeddingパイプラインを持たないことで壊れる部品が減り、利用者のセットアップも軽くなる。知識が肥大してコンテキスト・コスト・応答品質が劣化したらRAGへ切り替えるべき境界が存在し、境界を知った上で手前側を選ぶのが本リポの主張。作者の [order-system-migration](https://github.com/yktsnet/order-system-migration)（Text-to-SQL）・[order-system-rag](https://github.com/yktsnet/order-system-rag)（RAG）が「質問の性質」でツールを選んだのに対し、本リポは「知識の規模」で選ぶ第3の判断軸を実証する。
+When the knowledge fits comfortably in an LLM's context, adding a search layer is overkill. Having no vector DB or embedding pipeline means fewer parts that can break and a lighter setup for users. There is a boundary beyond which growing knowledge degrades context, cost, and answer quality, and switching to RAG makes sense; this repo's claim is to pick the near side while knowing where that boundary is. Where the author's [order-system-migration](https://github.com/yktsnet/order-system-migration) (Text-to-SQL) and [order-system-rag](https://github.com/yktsnet/order-system-rag) (RAG) chose tools by "the nature of the question", this repo demonstrates a third axis: choosing by "the scale of the knowledge".
 
-## 独立OSS + dogfooding を選ぶ理由
+## Why an independent OSS package + dogfooding
 
-サイト本体とは独立したnpmパッケージとして開発し、実サイトへの組み込みで動作を検証する。ボットの知識はビルド時取り込みでサイトに自動追従するため、同期のための人手に依存しない。テンプレートリポは不採用（fork後の改善が届かずOSSとして育たないため）。v1のサポート対象は「ビルドでdistを出力する静的サイト + Cloudflare Workers」のみに限定し、汎用化のコスト（設定面の肥大・多フレームワーク対応）は利用者が現れてから払う。
+Developed as an npm package separate from the site, and verified by integrating it into a real site. Because knowledge is ingested at build time, the bot follows the site automatically, with no manual syncing. A template repo was rejected (improvements after forking never flow back, so it would not grow as OSS). v1 supports only "static sites that build to dist + Cloudflare Workers"; the cost of generalizing (a bloated config surface, multi-framework support) is paid when users appear.
 
-## Cloudflare Workers + LangGraph.js を選ぶ理由
+## Why Cloudflare Workers + LangGraph.js
 
-Astro/Next + Cloudflare/Vercelが主流の層に対し、npm install + wrangler deployで完結するTS製が導入障壁を最小にする。Python + 別ホストは利用者に常駐サーバを要求する。素の関数呼び出しでなくLangGraphなのは、入力ガード→経路分岐→生成→検査→（作り直し）→ログという、分岐とループを持つグラフ構造を宣言的に書けるため。バンドルサイズへの配慮として使うのはStateGraphのコアのみ。
+For the common Astro/Next + Cloudflare/Vercel crowd, a TypeScript package that completes with `npm install` + `wrangler deploy` keeps the adoption barrier lowest. Python on a separate host would require users to run a persistent server. LangGraph instead of plain function calls because it expresses the guard → route → generate → check → (regenerate) → log graph, with its branches and loop, declaratively. Only the StateGraph core is used, to keep the bundle small.
 
-## Gemini 無料枠を既定にする理由
+## Why the Gemini free tier is the default
 
-常時公開でコストゼロを維持する。生成エンジンが何かは主題（CAGという知識設計）を揺るがさない。無料枠は入力が学習に使われ得るが、知識源は公開情報のみで、訪問者の入力もその前提を開示ページに明記するため許容。無料枠が枯渇した日は「本日の受付は終了 + Contact誘導」を返し、沈黙させない。
+It keeps an always-on public bot at zero cost. Which engine generates the answer does not affect the subject (CAG as a knowledge design). The free tier may use input for training, which is acceptable because the knowledge is public information only and the disclosure page states the same premise for visitor input. On days the free tier runs out, the bot replies "reception is closed for today + go to Contact" rather than going silent.
 
-既定のモデルは、無料枠の回数の上限で選ぶ。公開サイトの受付は、訪問者全員で1日の上限を分け合い、作り直しでは1問に2回呼ぶ。新しい Flash（`gemini-3.8-flash` など）は無料枠が1日20回で足りないため、1日500回の Flash-Lite のうち最も新しい `gemini-3.5-flash-lite` を既定にする。本物のモデルでの評価（`npm run eval`）で、`gemini-3.1-flash-lite` より回答の形式を守り、速かった。
+The default model is chosen by free-tier quota. A public reception bot shares one daily quota among all visitors, and a regeneration calls the model twice for one question. Newer Flash models (such as `gemini-3.8-flash`) allow only 20 free requests a day, which is not enough, so the default is `gemini-3.5-flash-lite`, the newest Flash-Lite with 500 a day. In evaluation against the real model (`npm run eval`) it kept the answer format better than `gemini-3.1-flash-lite`, and answered faster.
 
-## 知識指定を「dist走査 + URLグロブ」にする理由
+## Why knowledge is selected by "dist traversal + URL globs"
 
-読み取りはファイルアクセス（クロール不要・ビルドと同居）、指定子はURL（利用者は自サイトのURL構造だけ知っていればよい）の合成。実行時クロールや手書きの単一JSON知識ファイルは同期漏れが人手依存になるため避けた。補足知識はURLパスをミラーした `knowledge/` ディレクトリに明示配置し、「入れたものだけ入る」を保つ。
+It combines file access for reading (no crawling, lives alongside the build) with URLs as selectors (users only need to know their own site's URL structure). Runtime crawling and a hand-written single JSON knowledge file were avoided because both leave syncing to people. Supplementary knowledge goes explicitly into a `knowledge/` directory mirroring URL paths, keeping "only what you put in gets in".
 
-## 知識の配送を v1 で同一デプロイに同梱する理由
+## Why v1 ships knowledge in the same deployment
 
-知識をLLMのコンテキストに渡した時点で公開扱いとする原則のもと、生成場所と消費場所のズレを設計ごと無くす。デプロイ1つで知識とサイトが原子的に一致し、追加トークンやKVが要らない。Cloudflare外のサイト向け配送（知識を静的アセットとして公開し独立Workerがfetchする方式）は、生成段階と配送段階を分離した境界だけ残して将来追加できるようにしている。
+Under the principle that knowledge handed to an LLM's context is public, this removes any gap between where knowledge is generated and where it is consumed. One deployment keeps knowledge and site atomically in sync, with no extra tokens or KV. Delivery for sites outside Cloudflare (publishing knowledge as a static asset that a separate Worker fetches) is left as a boundary between the generation and delivery stages, so it can be added later.
 
-## ログを D1 に取り、同意ボタンを置かない理由
+## Why log to D1 without a consent button
 
-ログは品質改善（質問傾向・Contact転換の把握）に直結し、無料枠・会話のログはテーブル1つ・書き込み1行/会話で運用負荷はほぼない。IP + 入力内容は個人関連情報に当たり得るため、チャットの入力欄の下に置く一文と詳細ページへのリンクで通知する。明示的同意の要求は一般のチャットウィジェットの水準に照らして過剰で、UXを損なうため置かない。
+Logs feed quality improvement directly (question patterns, Contact conversion), and with a free tier, one table for conversation logs, and one row per conversation, the operating cost is close to zero. IP + input can count as personal information, so a line below the chat input plus a link to a details page tells visitors. Requiring explicit consent is excessive by the standard of common chat widgets and would hurt the experience, so there is none.
 
-## レート制限を D1 ログの集計で行う理由
+## Why rate limiting counts D1 log rows
 
-`chat_logs` のCOUNTをそのままカウンタに流用し、別の仕組みを持たない。Workers Rate Limiting bindingは長時間窓の上限が表現しづらく、Durable Objectsはこの規模に過剰。上限自体は事前に掲げないが、超過時は「何分/何時間あたり何件まで」という実際に達した制限の内容を具体的に伝え、納得感を優先してContactへ誘導する（無愛想な定型文で終わらせない）。NATやモバイル回線で複数人が同一IPになる限界は、数字をconfigで即調整できる形で吸収する。
+It reuses `COUNT` on `chat_logs` as the counter instead of adding another mechanism. The Workers Rate Limiting binding struggles to express long-window caps, and Durable Objects are overkill at this scale. Limits are not advertised up front, but when one is hit the reply states the actual limit reached ("up to N per X minutes/hours") and points to Contact, favoring clarity over a curt canned message. The limitation that NAT or mobile carriers put several people behind one IP is absorbed by making the numbers adjustable in config.
 
-## ウィジェットを自前で書く理由
+## Why the widget is hand-written
 
-既製チャットウィジェットは重く、「クリックするまで一切主張しない」要件（自動ポップアップなし・初回吹き出しなし・未クリック時の通信なし）を制御しづらい。テーマはCSSカスタムプロパティで受ける（Shadow DOMでもhostから継承される標準機構で、利用側はグローバルCSS数行、未設定なら既定デザイン）。回答表示はプレーンテキスト固定とし、Markdownレンダラの重さとXSS面の管理コストを受付チャットの短文回答のために払わない。例外はリンクの `[表示する文字](URL)` だけで、テキストノードと `<a>` を組み立てて描く（HTMLは解釈しない）。
+Off-the-shelf chat widgets are heavy and hard to hold to "assert nothing until clicked" (no auto-popup, no first-message bubble, no network before the first click). Theming comes in through CSS custom properties (a standard mechanism inherited from the host even through Shadow DOM; the integrating side needs a few lines of global CSS, and defaults apply if unset). Answers are plain text only; the weight of a Markdown renderer and its XSS surface are not worth it for short reception answers. The one exception is links as `[text to show](URL)`, drawn from text nodes and `<a>` elements (no HTML is parsed).
 
-## 経路分類をキーワードによる決定的分岐にする理由
+## Why routing is deterministic keyword branching
 
-経路判定に失敗しても実害が小さい（知識プロンプトは全経路共通で、違うのは口調・振る舞いの指示だけ）分岐に、追加のLLM呼び出し（レイテンシ・コスト・失敗点）を足さない。決定的なのでテストがキーワード→経路の対応表そのものになる。誤判定の兆候が増えたらLLM判定への切り替えを検討する。
+A misrouted message costs little (the knowledge prompt is shared by all routes; only tone and behavior instructions differ), so this branch does not get an extra LLM call (latency, cost, another failure point). Being deterministic, the tests are literally the keyword-to-route table. If signs of misrouting grow, switching to LLM classification can be reconsidered.
 
-## npm workspaces を選ぶ理由
+## Why npm workspaces
 
-依存が軽い2パッケージ規模ではpnpmの利点（ディスク効率・厳密な依存解決）が活きず、Nodeさえあれば動く構成がコントリビュータへの制約を減らす。corepack前提の手順は権限の強い環境要求になるため避けた。パッケージ数が増えて実害が出たら再検討する。
+At two lightly-dependent packages, pnpm's advantages (disk efficiency, strict resolution) do not pay off, and a setup that needs only Node puts fewer constraints on contributors. A corepack-based workflow was avoided because it asks for a more privileged environment. Reconsider if the package count grows and causes real friction.

@@ -1,8 +1,8 @@
-[🇯🇵 日本語](usage.md) | [🇬🇧 English](usage.en.md)
+[🇬🇧 English](usage.md) | [🇯🇵 日本語](usage.ja.md)
 
 # Usage / API
 
-`folio-agent-init` の引数と、init を使わず手で設定する場合の各パッケージの API 詳細。導入の全体像は [README](../README.md) を参照。
+`folio-agent-init` options, and API details for each package when setting up by hand. For the overall picture, see the [README](../README.md).
 
 ## 0. Setup (`folio-agent-init`)
 
@@ -10,23 +10,23 @@
 npx folio-agent-init [options]
 ```
 
-対話は持たない。引数で渡した値だけを変え、渡さなかった値は既存の `folio-agent.config.json` のまま残す（初回は既定値）。`--dry-run` を付けると、書き込む内容を表示するだけで何も書かない。
+It is not interactive. It changes only the values you pass and keeps everything else as it is in the existing `folio-agent.config.json` (defaults on the first run). With `--dry-run` it prints what it would write and writes nothing.
 
-| 引数 | 内容 | 既定 |
+| Option | Meaning | Default |
 |---|---|---|
-| `--lang <ja\|en>` | UI・プロンプトの言語 | `ja` |
-| `--dist <dir>` | ビルド出力のディレクトリ | `dist` |
-| `--include <globs>` | 知識に含める URL グロブ（カンマ区切り） | `/**` |
-| `--zenn-dir <path>` / `--zenn-user <name\|url>` | Zenn 記事の取り込み。2つそろえて渡す。`--no-zenn` で外す | なし |
-| `--contact-url <url>` | API ルート雛形に入れる Contact ページの URL | なし |
-| `--theme <auto\|poimandres\|custom>` | 配色。`auto` はテーマ CSS を書かず、サイトの配色に合わせる | `auto` |
-| `--accent` / `--surface` / `--text <hex>` | `--theme custom` の3色。どれかを渡すと `custom` になる | なし |
-| `--api-route <path>` / `--no-api-route` | API ルート雛形の生成先。既存のファイルは上書きしない | 初回のみ `functions/api/chat.ts` |
-| `--dry-run` | 書き込まずに内容を表示する | |
+| `--lang <ja\|en>` | UI and prompt language | `ja` |
+| `--dist <dir>` | Build output directory | `dist` |
+| `--include <globs>` | URL globs to include in the knowledge (comma-separated) | `/**` |
+| `--zenn-dir <path>` / `--zenn-user <name\|url>` | Zenn article ingestion; pass both. `--no-zenn` removes it | none |
+| `--contact-url <url>` | Contact page URL written into the API route scaffold | none |
+| `--theme <auto\|poimandres\|custom>` | Colors. `auto` writes no theme CSS and follows the site's colors | `auto` |
+| `--accent` / `--surface` / `--text <hex>` | The three colors for `--theme custom`; passing any implies `custom` | none |
+| `--api-route <path>` / `--no-api-route` | Where to generate the API route scaffold. An existing file is never overwritten | `functions/api/chat.ts` on the first run only |
+| `--dry-run` | Print what would be written without writing | |
 
-Gemini API キーは引数では受け取らない（シェルの履歴や会話ログに残るため）。環境変数 `GEMINI_API_KEY` が設定されていれば `.dev.vars` に書き、無ければ `.dev.vars` に手で書く。`.dev.vars` はキーの有無にかかわらず `.gitignore` に追加する。
+The Gemini API key is never taken as an argument (it would end up in shell history and conversation logs). If the `GEMINI_API_KEY` environment variable is set, it is written to `.dev.vars`; otherwise, add it to `.dev.vars` by hand. `.dev.vars` is added to `.gitignore` either way.
 
-`--theme auto` に戻すと、以前に書いた `folio-agent.theme.css` は削除する。
+Switching back to `--theme auto` deletes a previously written `folio-agent.theme.css`.
 
 ## 1. Knowledge Generation (build time)
 
@@ -44,12 +44,12 @@ npx folio-agent-ingest folio-agent.config.json knowledge.json
 }
 ```
 
-`IngestConfig`（`distDir` / `include` / `exclude` / `knowledgeDir` / `zenn` / `github` / `tokenWarningThreshold`）は `@folio-agent/handler` から型で公開されている。`language` と `theme` は `folio-agent-init` が前回の値を保持するためのフィールドで、ingest 自体は読まない。init は、自分が扱わないフィールド（`exclude` / `knowledgeDir` / `zennSnapshotPath` など）を書き換えない。`knowledgeDir` に置いた Markdown は URL パスをミラーした構造で、include/exclude の対象外（明示配置したものだけが入る）。
+`IngestConfig` (`distDir` / `include` / `exclude` / `knowledgeDir` / `zenn` / `github` / `tokenWarningThreshold`) is exported as a type from `@folio-agent/handler`. `language` and `theme` are fields `folio-agent-init` uses to keep its previous values; ingest itself does not read them. init never rewrites fields it doesn't manage (`exclude` / `knowledgeDir` / `zennSnapshotPath`, and so on). Markdown placed in `knowledgeDir` mirrors URL paths and is not subject to include/exclude (only what you place there is included).
 
-Zenn 記事も知識に含める場合は `zenn` を指定する（省略すればスキップ）。zenn.dev への通信は行わず、Zenn CLI の `articles/` ディレクトリをローカルで読み、frontmatter が `published: true` の記事だけを取り込む:
+To include Zenn articles as knowledge, set `zenn` (omit it to skip). No request is made to zenn.dev: ingest reads the Zenn CLI `articles/` directory locally and takes only articles whose frontmatter has `published: true`:
 
 ```jsonc
-// folio-agent.config.json（抜粋）
+// folio-agent.config.json (excerpt)
 {
   "zenn": {
     "articlesDir": "../zenn-content/articles",
@@ -58,10 +58,10 @@ Zenn 記事も知識に含める場合は `zenn` を指定する（省略すれ�
 }
 ```
 
-CI 等で `articlesDir` に到達できない環境（private リポの記事を読めない等）向けに、`zenn` の兄弟キーとして `zennSnapshotPath` を指定できる。`articlesDir` が存在しない場合、ingest はこのパスの JSON にフォールバックする:
+For environments such as CI that cannot reach `articlesDir` (e.g. articles in a private repo), you can set `zennSnapshotPath` as a sibling key of `zenn`. When `articlesDir` does not exist, ingest falls back to the JSON at this path:
 
 ```jsonc
-// folio-agent.config.json（抜粋）
+// folio-agent.config.json (excerpt)
 {
   "zenn": {
     "articlesDir": "../zenn-content/articles",
@@ -71,17 +71,18 @@ CI 等で `articlesDir` に到達できない環境（private リポの記事を
 }
 ```
 
-スナップショットは `folio-agent-sync-zenn` で生成し、リポにコミットして使う:
+Generate the snapshot with `folio-agent-sync-zenn` and commit it to your repo:
 
 ```bash
 npx folio-agent-sync-zenn folio-agent.config.json zenn-snapshot.json
 ```
 
-**フォールバック時に警告は出ない。** `articlesDir` も `zennSnapshotPath` も無い場合のみ warning が出る仕様のため、スナップショットが古いまま放置されてもビルドは成功し続け、知識だけが古くなる。CI 等で定期的に `folio-agent-sync-zenn` を回すか、古さを検知する手段を利用者側で持つこと。
+**The fallback emits no warning.** A warning appears only when neither `articlesDir` nor `zennSnapshotPath` exists, so a stale snapshot keeps the build green while the knowledge quietly ages. Run `folio-agent-sync-zenn` regularly (e.g. in CI), or have your own way to detect staleness.
 
-### GitHub リポの README
 
-サイトのページから GitHub のリポへリンクしているなら、`github` を指定すると、そのリポの README も知識に入る（省略すればスキップ）。include の対象ページ（exclude 適用後）にある `https://github.com/<owner>/<repo>` へのリンクを拾い、リポごとに README を1ページとして取り込む。タイトルは `<owner>/<repo>`、URL はリポの URL になる。`github` を指定すれば、リポごとの設定は要らず、サイトに載せたリポが取り込まれる:
+### GitHub repo READMEs
+
+If your pages link to GitHub repos, set `github` to add those repos' READMEs to the knowledge (omit it to skip). Ingest picks up links of the form `https://github.com/<owner>/<repo>` on the included pages (after exclude) and adds one page per repo, titled `<owner>/<repo>` with the repo URL as its URL. With `github` set, no per-repo setting is needed: repos you put on your site are picked up:
 
 ```json
 {
@@ -91,9 +92,9 @@ npx folio-agent-sync-zenn folio-agent.config.json zenn-snapshot.json
 }
 ```
 
-**Zenn と違い、GitHub はビルド時に通信する。** `github` を指定したときだけ、GitHub REST API の `GET /repos/{owner}/{repo}/readme` でリポの既定の README を取る。環境変数 `GITHUB_TOKEN` があれば認証に使う。未認証でも 60 回/時まで呼べるので、ビルド1回には足りる。public リポだけが対象になる。
+**Unlike Zenn, GitHub ingestion makes network requests at build time.** Only when `github` is set, ingest fetches each repo's default README through the GitHub REST API `GET /repos/{owner}/{repo}/readme`. If the `GITHUB_TOKEN` environment variable is set, it is used for authentication; unauthenticated calls allow 60 requests per hour, enough for one build. Only public repos are supported.
 
-README を取れなかったリポは、`snapshotPath` の JSON に同じ URL のページがあればそれで補う。無ければそのリポを飛ばし、warning に出す。どちらの場合もビルドは止まらない。スナップショットは `folio-agent-sync-github` で作る。取れなかったリポはスナップショットに書かず、標準エラーに出す。スナップショットはリポにコミットして使う。`folio-agent-sync-github` はビルド済みの `distDir` のリンクからリポを集めるので、サイトをビルドしてから実行する:
+For a repo whose README could not be fetched, ingest uses the page with the same URL from the `snapshotPath` JSON if there is one; otherwise it skips the repo and adds a warning. The build continues either way. Generate the snapshot with `folio-agent-sync-github`; repos that could not be fetched are left out of it and reported on stderr. Commit the snapshot to your repo. Repos are collected from links in the built `distDir`, so run it after building the site:
 
 ```bash
 npx folio-agent-sync-github folio-agent.config.json github-snapshot.json
@@ -128,19 +129,19 @@ export default {
 };
 ```
 
-`formatKnowledge` は各ページのタイトルと URL を含めて知識を整形する（記事をタイトルで案内させるため）。`collectAnswerLinks` は、回答に残してよいリンク（知識に含まれるこのサイトの外のページと Contact）を集める。handler は生成した回答を決まった形式に照らし（`check_answer`）、違反があれば AI に指摘して1回だけ作り直させる。作り直しても違反が残れば、`answerLinks` に無いリンクとそのまま書かれた URL を文字にして返す。`answerLinks` を渡さなければ、回答中のリンクはすべて違反として扱われる。
+`formatKnowledge` formats the knowledge with each page's title and URL (so answers can point to an article by its title). `collectAnswerLinks` gathers what answers may link to (pages outside this site that are in the knowledge, plus Contact). The handler checks each generated answer against the answer format (`check_answer`); on a violation, it points it out to the model and regenerates once. If the answer still violates, links not in `answerLinks` and bare URLs are reduced to text. Without `answerLinks`, every link in an answer counts as a violation.
 
-`contactUrl` を渡すと、依頼・相談（inquiry）経路の回答が具体的な URL で Contact ページを案内する。省略した場合は URL なしで「Contactページ」とだけ案内する。
+With `contactUrl`, answers on the inquiry route point to the Contact page by its URL. Without it, they just say "the Contact page".
 
-`language`（`"ja" | "en"`、既定 `ja`）は `createChatHandler`（上限通知の定型文・ルーティングキーワード）と `createGeminiGenerator`（システムプロンプト）の両方に渡す。片方だけ渡すと定型文とプロンプトの言語がずれる。
+Pass `language` (`"ja" | "en"`, default `ja`) to both `createChatHandler` (canned limit messages and routing keywords) and `createGeminiGenerator` (system prompt). Passing it to only one makes the canned messages and the prompt disagree on language.
 
-D1 スキーマは `packages/handler/migrations/` の SQL（`0001_init.sql` / `0002_answer_violations.sql`）を `wrangler d1 migrations apply` で適用する。`chat_logs` がログとレート制限カウンタ（既定は10分6問・12時間12問、`rateLimitConfig` で変更可）を兼ねる。`answer_violations` には、回答の形式を破った回答と違反の種類が残る（訪問者の入力は残さない）。どの間違いが多いかは次で集計できる:
+Apply the D1 schema in `packages/handler/migrations/` (`0001_init.sql` / `0002_answer_violations.sql`) with `wrangler d1 migrations apply`. `chat_logs` serves as both the log and the rate-limit counter (default 6 per 10 minutes and 12 per 12 hours, configurable via `rateLimitConfig`). `answer_violations` keeps answers that broke the answer format and the kinds of violation (not the visitor's input). Count the common mistakes with:
 
 ```bash
 npx wrangler d1 execute <DB> --remote --command "SELECT j.value AS kind, attempt, COUNT(*) AS n FROM answer_violations, json_each(answer_violations.kinds) AS j GROUP BY kind, attempt ORDER BY n DESC"
 ```
 
-`attempt = 2` の行が多い種類は、作り直しでも直らない間違いで、プロンプトかコードで手当てする候補になる。
+Kinds with many `attempt = 2` rows are mistakes regeneration doesn't fix, and are candidates for handling in the prompt or in code.
 
 ## 3. Widget (frontend)
 
@@ -152,20 +153,20 @@ npx wrangler d1 execute <DB> --remote --command "SELECT j.value AS kind, attempt
 </script>
 ```
 
-- `lang="en"` を付けると UI 文言（ボタン・見出し・案内文・質問候補・プレースホルダ・開示文・エラー文）が英語になる。未指定は日本語。
-- パネルの見出し・冒頭の案内文・質問候補は属性で差し替えられる。`heading="…"`、`greeting="…"`、`suggestions="質問1|質問2|質問3"`（`|` 区切り）。`greeting=""` / `suggestions=""` で非表示にできる。未指定なら言語ごとの既定文言を出す。
-- ヘッダ2行目（既定は「公開している情報をもとに AI が答えます」）は、何をもとに答えるかを訪問者に示す行で、`slot="subheading"` の要素で差し替えられる。リンクも書ける:
+- `lang="en"` switches the UI text (button, heading, greeting, suggested questions, placeholder, disclosure, errors) to English. Default is Japanese.
+- The panel heading, the opening greeting, and the suggested questions can be replaced via attributes: `heading="…"`, `greeting="…"`, `suggestions="Question 1|Question 2|Question 3"` (separated by `|`). Set `greeting=""` / `suggestions=""` to hide them. When unset, per-language defaults are shown.
+- The second header line (default "AI answers from what this site publishes") tells visitors what the answers are based on. Replace it with an element carrying `slot="subheading"`; it can include links:
 
   ```html
   <folio-agent-widget endpoint="/api/chat" policy-href="/data-policy">
-    <span slot="subheading">このサイトと <a href="https://zenn.dev/<username>">Zenn</a>（技術記事の投稿サイト）の記事をもとに AI が答えます</span>
+    <span slot="subheading">Answers come from this site and my articles on <a href="https://zenn.dev/<username>">Zenn</a> (a tech blogging platform)</span>
   </folio-agent-widget>
   ```
 
-- 回答中のリンク（`[表示する文字](URL)`）は、表示する文字のリンクとして描く。同じサイト内の URL（Contact など）は同じタブで、外部の URL は新しいタブで開く。
-- `policy-href` の指し先ページには、①IPベースのレート制限（既定は10分6問・12時間12問）を行っていること、②入力内容と応答を D1 にログとして記録していること、③生成に使う Gemini API の無料枠は入力が学習に利用され得ることの3点を書く。ページ自体は導入サイト側の責務（folio-agent はテンプレートを同梱しない）。
-- 配色・フォントは CSS カスタムプロパティ6トークン（`--folio-agent-surface` / `text` / `muted` / `accent` / `accent-contrast` / `font`）で上書きできる。**未指定でもホストの配色（`color` / `color-scheme` 継承とCSSシステムカラー）から既定値を導出するため、サイトのライト/ダークどちらにも自然に馴染む**。変えたい場合のみ、上記トークンを上書きする。
-- 配色を変える場合も、決めるのは `surface` / `text` / `accent` の3色で足りる。境界線・吹き出し・入力欄・補助テキストはこの3色から導出する（`muted` / `accent-contrast` は導出値を変えたいときだけ指定する）。例として Poimandres 配色:
+- Links in answers (`[text to show](URL)`) are rendered as links showing that text. Same-site URLs (such as Contact) open in the current tab; external URLs open in a new tab.
+- The page linked from `policy-href` should state three things: (1) per-IP rate limiting is in effect (default 6 per 10 minutes and 12 per 12 hours), (2) input and answers are logged in D1, and (3) the Gemini API free tier used for generation may use input for training. The page itself is the integrating site's responsibility (folio-agent ships no template).
+- Colors and font can be overridden with six CSS custom properties (`--folio-agent-surface` / `text` / `muted` / `accent` / `accent-contrast` / `font`). **Without overrides, defaults are derived from the host's colors (inherited `color` / `color-scheme` and CSS system colors), so the widget fits both light and dark sites.** Override only when you want something else.
+- Even then, three colors are enough: `surface` / `text` / `accent`. Borders, bubbles, the input field, and supplementary text are derived from them (set `muted` / `accent-contrast` only to change their derived values). For example, the Poimandres palette:
 
   ```css
   folio-agent-widget {
@@ -175,4 +176,4 @@ npx wrangler d1 execute <DB> --remote --command "SELECT j.value AS kind, attempt
   }
   ```
 
-- 幅 640px 以下では全画面で開き、画面キーボードが出ても入力欄が隠れないよう表示領域（`visualViewport`）の高さに追従する。
+- At 640px wide or narrower the panel opens full screen and follows the visual viewport (`visualViewport`) height, so the on-screen keyboard never covers the input.
