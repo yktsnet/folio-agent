@@ -1,16 +1,10 @@
 # CLAUDE.md
 
-@context/conventions.md
-@context/structure.md
-
 Claude Code must follow this file as its highest-priority instruction.
 
 ## Workflow
 
-- At startup, check the target Issue (`status: open`) in `issues/`.
-- Before implementing, read `context/conventions.md` and `context/structure.md` to learn the conventions and structure.
-- For implementation, verification and PR creation, follow the steps of the global `pr-workflow` skill (`~/.claude/skills/pr-workflow/SKILL.md`).
-- The executor is responsible only up to reading the Issue, implementing and opening a PR. npm publish is done by CI (`.github/workflows/release.yml`), triggered by a `v*` tag push. Deploy, merge and tag push are done by the user.
+- The executor is responsible only up to implementing and opening a PR. npm publish is done by CI (`.github/workflows/release.yml`), triggered by a `v*` tag push. Deploy, merge and tag push are done by the user.
 
 ## Commands
 
@@ -43,6 +37,39 @@ The Gemini API key goes in `packages/handler/dev/.dev.vars` (gitignored; see `.d
 - Only the content of the text is left to the LLM; the answer format and link targets are checked by code (`docs/design-decisions.md`「LLM の出力をコードで検査し、差し戻す理由」). The answer format is defined in `chat/answer/contract.ts`.
 - D1 `chat_logs` serves as both the log and the rate limit counter. `answer_violations` records answer format violations and holds no visitor input.
 - `docs/design-decisions.md` is authoritative for design decisions (README's Design Decisions is its digest). If the implementation disagrees with it, point that out.
+
+## Conventions
+
+### Module layout
+
+- npm workspaces monorepo. Two packages: `packages/handler` (chat handler + ingest CLI) and `packages/widget` (Web Component)
+- ESM (`"type": "module"`) + TypeScript project references (`tsc -b`). Write relative imports **with the `.js` extension** (NodeNext resolution)
+- Only `dist/` is distributed (`files: ["dist"]`). `packages/handler/dev/` is a throwaway verification harness not published to npm
+
+### Dependency injection
+
+- Do not import external dependencies (D1, Gemini) directly; **pass them to the factory that assembles the function** (`createChatHandler(config)` / `buildChatGraph(deps)` / `createGeminiGenerator(config)`)
+- Tests substitute fakes (`test/chat/fake-d1.ts`). Do not write connections to real services in tests
+
+### Naming
+
+- Files: kebab-case (`rate-limit.ts` / `html-to-text.ts`)
+- Functions and variables: camelCase. Factories are `create*` / `build*`, Web Component registration is `define*`
+- Constants: UPPER_SNAKE_CASE (`MAX_INPUT_LENGTH` / `DEFAULT_RATE_LIMIT_CONFIG` / `WIDGET_STYLES`)
+- Types are gathered per module in `types.ts` as interfaces / unions. The only class is the Web Component (private members are `#` fields)
+
+### Public API
+
+- A package's public surface is exactly the re-exports of `src/index.ts`. Do not let consumers import internal modules directly
+
+### Wording
+
+- Visitor-facing messages (system prompt, routing keywords, error text, disclosure text, limit notice) are held as constants in code, in per-language tables (`Record<Language, ...>`, `Language = "ja" | "en"`). The default is Japanese (`DEFAULT_LANGUAGE` / falls back to `ja` when the attribute is unset)
+
+### Tests
+
+- Vitest. `test/` mirrors `src/` (`src/chat/graph.ts` ↔ `test/chat/graph.test.ts`)
+- Time-dependent logic (rate limit, log) takes `now: Date` as an argument, and tests inject fixed values
 
 ## 検証手段
 
