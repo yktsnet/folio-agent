@@ -1,4 +1,4 @@
-[🇯🇵 日本語](README.md) | [🇬🇧 English](README.en.md)
+[🇬🇧 English](README.md) | [🇯🇵 日本語](README.ja.md)
 
 # folio-agent
 
@@ -6,19 +6,19 @@
 [![npm version (widget)](https://img.shields.io/npm/v/@folio-agent/widget.svg)](https://www.npmjs.com/package/@folio-agent/widget)
 [![npm version (handler)](https://img.shields.io/npm/v/@folio-agent/handler.svg)](https://www.npmjs.com/package/@folio-agent/handler)
 
-静的サイトに、サイトの内容だけをもとに答える受付チャットボットを足す npm パッケージ。検索基盤は持たず、サイトの全文をビルド時にシステムプロンプトへ同梱して答える（CAG）。Cloudflare Workers で動く。
+npm packages that add a reception chatbot to a static site, answering only from the site's own content. There is no search layer: the site's full text is bundled into the system prompt at build time (CAG). Runs on Cloudflare Workers.
 
 <p>
-  <img src="docs/widget-desktop.png" alt="PC 表示。ページ右下にパネルが開き、質問と回答が並ぶ" width="640">
-  <img src="docs/widget-mobile.png" alt="スマホ表示。全画面で開き、サイトの配色（Poimandres）に合わせている" width="200">
+  <img src="docs/widget-desktop.png" alt="Desktop: the panel opens at the bottom right with a question and its answer" width="640">
+  <img src="docs/widget-mobile.png" alt="Mobile: opens full screen, matching the site's palette (Poimandres)" width="200">
 </p>
 
 ## Quick Start
 
 ### Prerequisites
 
-- Cloudflare アカウント（Workers + D1）
-- ビルドで `dist/` を出力する静的サイト
+- A Cloudflare account (Workers + D1)
+- A static site that builds to `dist/`
 
 ### Setup
 
@@ -27,81 +27,81 @@ npm install @folio-agent/widget @folio-agent/handler
 npx folio-agent-init --include "/,/works/**,/about" --contact-url https://example.com/contact
 ```
 
-`folio-agent-init` は対話を持たず、引数だけで設定ファイル・API ルートの雛形・`build` スクリプトへの ingest の追記・`.dev.vars` を用意する。再実行すると、渡さなかった値は前回のまま残る。Gemini API キーは引数では受け取らず、環境変数 `GEMINI_API_KEY` があれば `.dev.vars` に書く。最後に表示されるスニペット（widget のタグ）を、サイトのレイアウトへ1度だけ貼る。
+`folio-agent-init` is not interactive: from arguments alone it prepares the config file, an API route scaffold, the ingest step in your `build` script, and `.dev.vars`. Re-running keeps every value you don't pass. The Gemini API key is never taken as an argument; if the `GEMINI_API_KEY` environment variable is set, it is written to `.dev.vars`. Paste the snippet it prints at the end (the widget tag) into your site's layout, once.
 
-引数の一覧（`npx folio-agent-init --help`）、手で設定する手順、config・handler・widget の詳細は [docs/usage.md](docs/usage.md) にある。導入を AI エージェントに任せる場合も、この README と docs/usage.md を読ませれば足りる。
+The full option list (`npx folio-agent-init --help`), manual setup, and details on the config, handler, and widget are in [docs/usage.md](docs/usage.md). To hand the setup to an AI agent, this README and docs/usage.md are all it needs to read.
 
 ## What It Reads
 
-ビルドのたびに、次のものを集めて知識にする。サイトを更新すれば知識も追従するので、チャットボット用に別の原稿は要らない。
+On every build, folio-agent gathers the following into its knowledge. When you update the site, the knowledge follows, so you don't write a separate script for the chatbot.
 
-| 読むもの | 集め方 | 設定 |
+| Source | How it is gathered | Setting |
 |---|---|---|
-| サイトのページ | ビルド済みの `dist/` の HTML を、URL グロブで選ぶ | `include` / `exclude` |
-| 補足の Markdown | `knowledge/` に、URL パスと同じ構造で置く | `knowledgeDir` |
-| Zenn の記事 | Zenn CLI の `articles/` から、公開済みの記事を読む。通信はしない | `zenn` |
-| GitHub リポの README | サイトのページからリンクしたリポを拾い、README を取る。リポをサイトに載せるだけで入る | `github` |
+| Site pages | HTML in the built `dist/`, picked by URL glob | `include` / `exclude` |
+| Supplementary Markdown | Placed in `knowledge/`, mirroring URL paths | `knowledgeDir` |
+| Zenn articles | Published articles read from the Zenn CLI `articles/` directory, with no network request | `zenn` |
+| GitHub repo READMEs | Repos linked from your pages, with their READMEs fetched. Putting a repo on your site is enough | `github` |
 
-Zenn と GitHub は省略でき、省略すれば読まない。設定の書き方は [docs/usage.md](docs/usage.md) の「1. Knowledge Generation」にある。
+Zenn and GitHub are optional; omit them and they are not read. See "1. Knowledge Generation" in [docs/usage.md](docs/usage.md) for the settings.
 
 ## How It Works
 
-- **ビルド時**: `folio-agent-ingest` が上の表のものをテキストにして `knowledge.json` へ書き出す。サイトと同じデプロイに同梱される
-- **実行時**: widget が `POST /api/chat` を送り、handler が次の順に処理する
+- **Build time**: `folio-agent-ingest` converts the sources in the table above to text and writes `knowledge.json`, which ships in the same deployment as the site
+- **Runtime**: the widget sends `POST /api/chat`, and the handler processes it in this order
 
 ```mermaid
 flowchart TD
-    Guard{"🛡️ input_guard<br/>D1 でレート制限判定"}
-    Guard -->|"制限内"| Route["🧭 route_message<br/>キーワード分類"]
-    Guard -->|"超過"| Log["📝 log"]
+    Guard{"🛡️ input_guard<br/>rate limit check in D1"}
+    Guard -->|"within limit"| Route["🧭 route_message<br/>keyword routing"]
+    Guard -->|"exceeded"| Log["📝 log"]
     Route --> Generate{{"🤖 generate<br/>Gemini + knowledge.json"}}
-    Generate --> Check{"🔍 check_answer<br/>回答の形式を検査"}
-    Check -->|"合っている"| Log
-    Check -->|"違反（1回目）<br/>違反を指摘して作り直させる"| Generate
-    Check -->|"作り直しても違反"| Fallback["📃 fallback<br/>文字だけにする"]
+    Generate --> Check{"🔍 check_answer<br/>check the answer format"}
+    Check -->|"complies"| Log
+    Check -->|"violation (1st)<br/>point it out, regenerate"| Generate
+    Check -->|"still violates"| Fallback["📃 fallback<br/>reduce to plain text"]
     Fallback --> Log
-    Check -.->|"違反を記録"| Violations[("🗄️ D1: answer_violations")]
+    Check -.->|"record the violation"| Violations[("🗄️ D1: answer_violations")]
     Log --> D1[("🗄️ D1: chat_logs")]
 ```
 
-widget はクリックされるまで通信しない。配色はサイトのライト／ダークに自動で合わせ、変える場合も `surface` / `text` / `accent` の3色で足りる。
+The widget makes no network request until it is clicked. Its colors follow the site's light / dark scheme automatically, and three colors — `surface` / `text` / `accent` — are enough to change them.
 
 ## Tech Stack
 
 | Layer | Technology | Reason |
 |---|---|---|
-| 実行基盤 | Cloudflare Workers + D1 | 無料枠・`CF-Connecting-IP`・D1 が揃い、追加のインフラが要らない |
-| 処理の流れ | LangGraph.js（`StateGraph` のみ） | 入力ガード→分類→生成→検査→（作り直し）→ログの分岐とループを宣言的に書ける |
-| 知識 | CAG（検索なし） | 知識がサイト1つ分なら、ベクトル検索基盤は過剰 |
-| 知識の選び方 | dist 走査 + URL グロブ（`picomatch`） | クロールが要らず、利用者は自サイトの URL だけ知っていればよい |
-| 生成 | Gemini API（既定 `gemini-3.5-flash-lite`） | 常時公開でもコストがかからない無料枠。無料枠の回数の上限（1日500回）が受付に足りる中で最も新しい |
-| フロント | Web Components（Shadow DOM） | 導入先のフレームワークを問わず、CSS も衝突しない |
+| Runtime | Cloudflare Workers + D1 | Free tier, `CF-Connecting-IP`, and D1 in one place, with no extra infrastructure |
+| Flow | LangGraph.js (`StateGraph` only) | Expresses the guard → route → generate → check → (regenerate) → log branching and loop declaratively |
+| Knowledge | CAG (no search) | For one site's worth of knowledge, a vector search stack is overkill |
+| Knowledge selection | dist traversal + URL globs (`picomatch`) | No crawling; users only need to know their own site's URLs |
+| Generation | Gemini API (default `gemini-3.5-flash-lite`) | A free tier that keeps an always-on bot at zero cost; the newest model whose free-tier quota (500 requests a day) is enough for a receptionist |
+| Frontend | Web Components (Shadow DOM) | Works with any framework, with no CSS collisions |
 
 ## Design Decisions
 
-要点だけ示す。何を捨てたか・どこで再検討するかまで含めた全文は [docs/design-decisions.md](docs/design-decisions.md) にある。
+Only the key points. The full text, including what was rejected and when to revisit, is in [docs/design-decisions.md](docs/design-decisions.md).
 
-- **LLM に任せるのは文章の中身だけ**: 回答の形式と参照先はプロンプトで頼むだけにせず、生成の後ろの `check_answer` がコードで検査する。違反は LLM に指摘して1回だけ作り直させ、それでも残れば文字だけにして返す。違反は記録し、多い間違いだけをプロンプトやコードで手当てする
-- **検索を持たない**: 知識が小さいうちは CAG で足りる。RAG へ切り替えるべき境界は把握したうえで、手前側を選んでいる
-- **対象を絞る**: ビルドで `dist/` を出力する静的サイト + Cloudflare Workers だけに対応する。汎用化は利用者が現れてから考える
-- **既定は Gemini の無料枠**: 入力が学習に使われ得ることは、開示ページで訪問者に伝える
-- **会話のログは D1 の1テーブル**: 同意ボタンは置かず、入力欄の下の一文と詳細ページへのリンクで伝える。レート制限もこのログの件数で数える
+- **The model writes the prose, code checks the shape**: the answer format and what it may link to are not left to the prompt. `check_answer`, after generation, checks them in code; a violation is pointed out to the model for one regeneration, and whatever still violates is reduced to plain text. Violations are recorded, and only common mistakes get handled in the prompt or in code
+- **No search**: CAG is enough while the knowledge is small. The boundary for switching to RAG is known; this sits on the near side of it
+- **Narrow target**: only static sites that build to `dist/` + Cloudflare Workers. Generalizing waits until users need it
+- **Gemini free tier by default**: visitors are told on the disclosure page that input may be used for training
+- **One D1 table for conversation logs**: no consent button; a line below the input plus a link to a details page tells visitors. The rate limit counts the same log rows
 
 ## Scope
 
-**対応する**
+**Supported**
 
-- ビルドで `dist/` を出力する静的サイトへのチャットボットの組み込み（Cloudflare Workers / Pages Functions）
-- ビルド時の知識の取り込み（[What It Reads](#what-it-reads) の4つ）
-- IP 単位のレート制限と D1 へのログ
+- Adding the chatbot to a static site that builds to `dist/` (Cloudflare Workers / Pages Functions)
+- Build-time knowledge ingestion (the four sources in [What It Reads](#what-it-reads))
+- Per-IP rate limiting and logging to D1
 
-**対応しない**
+**Not supported**
 
-- 静的ビルドを持たないサイト、Cloudflare 以外のホスト
-- 認証、会話の保存、ja / en 以外の言語
-- 知識に無いことへの回答（答えずに Contact へ案内する）
+- Sites without a static build, hosts other than Cloudflare
+- Authentication, saved conversations, languages other than ja / en
+- Answering what the knowledge doesn't cover (it declines and points to Contact)
 
-公開 API が何を保証するかは [docs/guarantees.md](docs/guarantees.md)（英語）にある。
+What the public API guarantees is listed in [docs/guarantees.md](docs/guarantees.md).
 
 ## Development
 
@@ -112,7 +112,7 @@ npm test
 npm run build
 ```
 
-D1 と Gemini を実際に使う確認は `packages/handler/dev/README.md` の dev ハーネスで行う。LLM の回答が回答の形式を守るかは、`npm run eval -- --knowledge <knowledge.json> --question "…"` で本物の Gemini に確かめる（キーは `packages/handler/dev/.dev.vars`）。リリース手順は [docs/release.md](docs/release.md)。
+To exercise D1 and Gemini for real, use the dev harness in `packages/handler/dev/README.md`. Whether the model's answers keep the answer format is checked against the real Gemini with `npm run eval -- --knowledge <knowledge.json> --question "…"` (the key is read from `packages/handler/dev/.dev.vars`). The release procedure is in [docs/release.md](docs/release.md).
 
 ## License
 

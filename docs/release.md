@@ -1,15 +1,15 @@
-[🇯🇵 日本語](release.md) | [🇬🇧 English](release.en.md)
+[🇬🇧 English](release.md) | [🇯🇵 日本語](release.ja.md)
 
 # Release
 
-npm publish は `v*` タグの push をトリガーに GitHub Actions（`.github/workflows/release.yml`）が実施する。認証は npm の Trusted Publishing（OIDC）で、secrets にトークンは置かない。
+npm publish is run by GitHub Actions (`.github/workflows/release.yml`) when a `v*` tag is pushed. Authentication uses npm Trusted Publishing (OIDC); no token is stored in secrets.
 
-Claude Code では `/release` skill（`.claude/skills/release/`）がこの手順を順に進める。
+In Claude Code, the `/release` skill (`.claude/skills/release/`) walks through these steps.
 
-LLM の入出力に関わる変更が入っていれば、バージョンを上げる前に `npm run eval` で本物の Gemini に確かめ、結果を PR に貼る。何を聞くかは変更に合わせて選ぶ。最終的な回答に違反が残るか、呼び出しに失敗したらリリースしない。
+If changes touch what goes into or comes out of the LLM, check them against the real Gemini with `npm run eval` before bumping the version, and paste the result into the PR. Choose the questions to fit the change. Do not release if a final answer still violates the answer format or a call fails.
 
-1. ブランチで `npm version <x.y.z> -w @folio-agent/handler -w @folio-agent/widget --no-git-tag-version` を実行し、2パッケージのバージョンを揃えてコミットし、PR を出す（main へは直接 push しない）。
-2. PR をマージしてから、main で `git tag v<x.y.z>` を push する。
-3. CI が typecheck / test / build を通した上で `npm publish --provenance` を実行する（タグと package.json のバージョンが不一致だとジョブ冒頭で fail する）。publish の後、自動生成のリリースノートで GitHub Release を作る。
+1. On a branch, run `npm version <x.y.z> -w @folio-agent/handler -w @folio-agent/widget --no-git-tag-version` to align both packages' versions, commit, and open a PR (do not push to main directly).
+2. After the PR is merged, push `git tag v<x.y.z>` from main.
+3. CI runs typecheck / test / build and then `npm publish --provenance` (the job fails early if the tag and the package.json versions differ). After publishing, it creates a GitHub Release with generated notes.
 
-初回のみ、npmjs.com のパッケージ設定（`@folio-agent/handler` / `@folio-agent/widget` それぞれ）で Trusted Publisher に GitHub Actions・リポジトリ `yktsnet/folio-agent`・ワークフローファイル `release.yml` を登録しておく（Environment は空欄のまま）。登録がないと publish が `ENEEDAUTH` で落ちる。
+The first time only, register a Trusted Publisher in npmjs.com's package settings (for both `@folio-agent/handler` and `@folio-agent/widget`): GitHub Actions, repository `yktsnet/folio-agent`, workflow file `release.yml` (leave Environment empty). Without it, publish fails with `ENEEDAUTH`.
