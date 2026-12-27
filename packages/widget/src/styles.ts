@@ -1,9 +1,9 @@
-// Theme injection: in the host site's global CSS, set
+// Theming: set custom properties in the host site's global CSS, for example
 //   folio-agent-widget { --folio-agent-accent: #...; }
-// custom properties like this; they are inherited into the Shadow DOM and apply the theme.
+// and they are inherited into the Shadow DOM.
 // Only three colors need choosing (surface / text / accent); borders, bubbles, inputs, etc.
-// are all derived from them with color-mix. If unset, they derive from the host colors (CSS system colors),
-// blending automatically with a light or dark site.
+// are all derived from them with color-mix. If unset, they come from the host colors (CSS system colors),
+// so the widget fits light and dark sites automatically.
 export const WIDGET_STYLES = `
   :host {
     all: initial;
@@ -34,7 +34,7 @@ export const WIDGET_STYLES = `
     display: block;
   }
   /* The host's ::selection does not reach into the Shadow DOM, so build it from accent here.
-     Otherwise it is the browser default blue, which clashes with the site's colors */
+     Without this it is the browser default blue, which clashes with the site's colors */
   ::selection {
     background: color-mix(in srgb, var(--_accent) 32%, transparent);
     color: var(--_text);
@@ -335,7 +335,7 @@ export const WIDGET_STYLES = `
       right: 16px;
       bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     }
-    /* JS feeds height and top from visualViewport, to keep the input visible while the keyboard is up */
+    /* JS sets height and top from visualViewport to keep the input visible while the keyboard is up */
     .panel {
       top: var(--vv-top, 0px);
       right: 0;

@@ -32,7 +32,7 @@ export function createGeminiGenerator(config: GeminiGeneratorConfig): GenerateAn
 
     const response = await client.models.generateContent({
       model,
-      // On a rewrite, pass the original question, previous answer and feedback as a conversation: a re-answer to the same question
+      // On a rewrite, pass the question, previous answer and feedback as a conversation so the model knows it is re-answering
       contents: correction
         ? [
             { role: "user", parts: [{ text: input }] },

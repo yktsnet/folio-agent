@@ -99,7 +99,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
   #inputEl?: HTMLTextAreaElement;
   #sendEl?: HTMLButtonElement;
   #scrollLocked = false;
-  // Advanced on each conversation reset. A late answer to a question sent before the reset is not rendered
+  // Incremented on each conversation reset. A late answer to a question sent before the reset is not rendered
   #conversation = 0;
   #previousOverflow = "";
 
@@ -157,7 +157,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
     const titles = element("div", "titles");
     const headingEl = element("div", "heading");
     headingEl.textContent = heading;
-    // The source description differs per site and may contain links, so take it by slot, not attribute
+    // The text describing the sources differs per site and may contain links, so take it by slot, not attribute
     const subheading = element("div", "subheading");
     const subheadingSlot = element("slot");
     subheadingSlot.name = "subheading";
@@ -303,7 +303,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
     this.#lockScroll(open && matches(COMPACT_QUERY));
 
     if (open) {
-      // Raising the keyboard right on open on touch devices overlaps the panel entrance with keyboard motion
+      // On touch devices, raising the keyboard on open makes its motion overlap the panel's entrance
       if (matches(FINE_POINTER_QUERY)) this.#inputEl?.focus();
       else this.#closeEl?.focus({ preventScroll: true });
     } else {
@@ -333,7 +333,7 @@ export class FolioAgentWidgetElement extends HTMLElement {
     this.#scrollToEnd();
   }
 
-  // If the page behind scrolls while fullscreen, iOS shifts the whole panel off screen
+  // If the page behind scrolls while the panel is full screen, iOS shifts the whole panel off screen
   #lockScroll(lock: boolean): void {
     if (lock === this.#scrollLocked) return;
     const rootStyle = document.documentElement.style;

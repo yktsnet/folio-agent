@@ -10,7 +10,7 @@
 npx folio-agent-init [options]
 ```
 
-It is not interactive. It changes only the values you pass and keeps everything else as it is in the existing `folio-agent.config.json` (defaults on the first run). With `--dry-run` it prints what it would write and writes nothing.
+It is not interactive. It changes only the values you pass and keeps everything else from the existing `folio-agent.config.json` (defaults on the first run). With `--dry-run` it prints what it would write and writes nothing.
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -28,7 +28,7 @@ The Gemini API key is never taken as an argument (it would end up in shell histo
 
 Switching back to `--theme auto` deletes a previously written `folio-agent.theme.css`.
 
-## 1. Knowledge Generation (build time)
+## 1. Knowledge generation (build time)
 
 ```bash
 npx folio-agent-ingest folio-agent.config.json knowledge.json
@@ -82,7 +82,7 @@ npx folio-agent-sync-zenn folio-agent.config.json zenn-snapshot.json
 
 ### GitHub repo READMEs
 
-If your pages link to GitHub repos, set `github` to add those repos' READMEs to the knowledge (omit it to skip). Ingest picks up links of the form `https://github.com/<owner>/<repo>` on the included pages (after exclude) and adds one page per repo, titled `<owner>/<repo>` with the repo URL as its URL. With `github` set, no per-repo setting is needed: repos you put on your site are picked up:
+If your pages link to GitHub repos, set `github` to add those repos' READMEs to the knowledge (omit it to skip). Ingest picks up links of the form `https://github.com/<owner>/<repo>` on the included pages (after exclude) and adds one page per repo, titled `<owner>/<repo>` with the repo URL as its URL. With `github` set, you don't need per-repo settings; the repos you list on your site are picked up:
 
 ```json
 {
@@ -92,7 +92,7 @@ If your pages link to GitHub repos, set `github` to add those repos' READMEs to 
 }
 ```
 
-**Unlike Zenn, GitHub ingestion makes network requests at build time.** Only when `github` is set, ingest fetches each repo's default README through the GitHub REST API `GET /repos/{owner}/{repo}/readme`. If the `GITHUB_TOKEN` environment variable is set, it is used for authentication; unauthenticated calls allow 60 requests per hour, enough for one build. Only public repos are supported.
+**Unlike Zenn, GitHub ingestion makes network requests at build time.** Only when `github` is set, ingest fetches each repo's default README through the GitHub REST API `GET /repos/{owner}/{repo}/readme`. If the `GITHUB_TOKEN` environment variable is set, it is used for authentication; without it you can make up to 60 requests per hour, enough for one build. Only public repos are supported.
 
 For a repo whose README could not be fetched, ingest uses the page with the same URL from the `snapshotPath` JSON if there is one; otherwise it skips the repo and adds a warning. The build continues either way. Generate the snapshot with `folio-agent-sync-github`; repos that could not be fetched are left out of it and reported on stderr. Commit the snapshot to your repo. Repos are collected from links in the built `distDir`, so run it after building the site:
 
@@ -100,7 +100,7 @@ For a repo whose README could not be fetched, ingest uses the page with the same
 npx folio-agent-sync-github folio-agent.config.json github-snapshot.json
 ```
 
-## 2. Chat Handler (Pages Function / Worker)
+## 2. Chat handler (Pages Function / Worker)
 
 ```ts
 import { collectAnswerLinks, createChatHandler, createGeminiGenerator, formatKnowledge } from "@folio-agent/handler";
@@ -166,7 +166,7 @@ Kinds with many `attempt = 2` rows are mistakes regeneration doesn't fix, and ar
 - Links in answers (`[text to show](URL)`) are rendered as links showing that text. Same-site URLs (such as Contact) open in the current tab; external URLs open in a new tab.
 - The page linked from `policy-href` should state three things: (1) per-IP rate limiting is in effect (default 6 per 10 minutes and 12 per 12 hours), (2) input and answers are logged in D1, and (3) the Gemini API free tier used for generation may use input for training. The page itself is the integrating site's responsibility (folio-agent ships no template).
 - Colors and font can be overridden with six CSS custom properties (`--folio-agent-surface` / `text` / `muted` / `accent` / `accent-contrast` / `font`). **Without overrides, defaults are derived from the host's colors (inherited `color` / `color-scheme` and CSS system colors), so the widget fits both light and dark sites.** Override only when you want something else.
-- Even then, three colors are enough: `surface` / `text` / `accent`. Borders, bubbles, the input field, and supplementary text are derived from them (set `muted` / `accent-contrast` only to change their derived values). For example, the Poimandres palette:
+- Even when you change colors, you only need to choose three: `surface` / `text` / `accent`. Borders, bubbles, the input field, and supplementary text are derived from them (set `muted` / `accent-contrast` only to change their derived values). For example, the Poimandres palette:
 
   ```css
   folio-agent-widget {

@@ -1,6 +1,6 @@
 // Renders the answer format returned by the handler (plain text; the only markup is [label](http(s)://…)).
-// HTML is not interpreted; builds text nodes and <a>. The handler's check_answer enforces the format;
-// here a bare URL is linked only for when an old handler returns one.
+// HTML is not interpreted; only text nodes and <a> are built. The handler's check_answer enforces the format.
+// Bare URLs are linked here only to cover old handlers that return them as is.
 const TOKEN = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"'（）「」『』【】、。]+/g;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]]+$/;
 
@@ -16,7 +16,7 @@ function link(url: string, label: string): HTMLAnchorElement {
   const a = document.createElement("a");
   a.href = url;
   a.textContent = label;
-  // Open in-site targets (Contact etc.) in the visitor's current tab; only external ones in a new tab
+  // Same-origin links (Contact etc.) open in the visitor's current tab; only external ones open a new tab
   if (!isSameOrigin(url)) {
     a.target = "_blank";
     a.rel = "noopener noreferrer";

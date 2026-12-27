@@ -4,7 +4,7 @@ import type { AnswerLink } from "./links.js";
 //   - Plain text. Paragraphs are separated by one blank line
 //   - The only markup is a link, [label](URL). Only URLs in answerLinks
 //   - Never show a bare URL
-// check_answer finds violations with this, then points them out to the LLM and has it rewrite.
+// check_answer uses this to find violations, points them out to the LLM and has it rewrite the answer.
 export const LINK_SYNTAX = /\[([^\]\n]+)\]\(([^)\n]*)\)/g;
 export const BARE_URL = /https?:\/\/[^\s<>"'（）「」『』【】、。]+/g;
 
@@ -35,7 +35,7 @@ export function tidyAnswer(answer: string): string {
 /** Returns what in `answer` breaks the answer format; an empty list means it complies. */
 export function findAnswerFormatViolations(answer: string, links: AnswerLink[]): AnswerViolation[] {
   const violations: AnswerViolation[] = [];
-  // Replace links with their label before checking the rest (removing them makes following text look line-initial)
+  // Replace links with their label before checking the rest (removing them would make the following text look like the start of a line)
   const rest = answer.replace(LINK_SYNTAX, (whole: string, label: string, url: string) => {
     if (!findAllowedLink(url, links)) violations.push({ kind: "disallowed_link", excerpt: whole });
     return label;
