@@ -1,7 +1,7 @@
 import type { AnswerViolation, AnswerViolationKind } from "../answer/contract.js";
 import type { Language } from "../types.js";
 
-// Feedback text that has the LLM rewrite when check_answer finds violations.
+// Feedback sent to the LLM to make it rewrite when check_answer finds violations.
 const KIND_TEXT: Record<Language, Record<AnswerViolationKind, string>> = {
   ja: {
     disallowed_link:

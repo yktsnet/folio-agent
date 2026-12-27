@@ -1,6 +1,6 @@
 import type { Language } from "../types.js";
 
-// The answer format (contract between handler and widget). This side asks by instruction; answer/contract.ts and check_answer enforce it.
+// The answer format (contract between handler and widget). The prompt asks for it here; answer/contract.ts and check_answer enforce it.
 export const ANSWER_FORMAT: Record<Language, string> = {
   ja:
     "Markdown記法（`**`・`#`・`-`のリストなど）は使わず、プレーンテキストで答えてください。" +

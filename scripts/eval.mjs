@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sends set questions to the real Gemini and checks that answers follow the answer format rules.
+// Sends questions to the real Gemini and checks that answers follow the answer format rules.
 // Before a PR or release, run it with questions relevant to the change and paste the result into the PR (docs/release.md).
 // Pass any question with --question. QUESTIONS is only a sample for when none is given. Uses the built dist (npm run eval builds it).
 // The key is read from the GEMINI_API_KEY environment variable or packages/handler/dev/.dev.vars.
@@ -38,7 +38,7 @@ const { values } = parseArgs({
     models: { type: "string", default: "gemini-3.5-flash-lite" },
     "contact-url": { type: "string" },
     lang: { type: "string", default: "ja" },
-    // The free tier allows 5-15 requests per minute. The default 13 s interval fits a limit of 5 even when rewrites double calls
+    // The free tier allows 5-15 requests per minute. The default 13 s interval stays within a limit of 5 even when rewrites double the calls
     interval: { type: "string", default: "13" },
     limit: { type: "string" },
     question: { type: "string" },

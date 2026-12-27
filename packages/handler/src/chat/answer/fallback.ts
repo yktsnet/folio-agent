@@ -24,13 +24,13 @@ export function toPlainAnswer(answer: string, links: AnswerLink[] = []): string 
     return `\u0000${kept.length - 1}\u0000`;
   };
 
-  // Catch every link syntax whatever the target. Anything not allowed (relative paths, mailto:, etc.) becomes text only
+  // Match every link, whatever its target. Anything not allowed (relative paths, mailto:, etc.) becomes text only
   let text = answer.replace(LINK_SYNTAX, (_, label: string, url: string) => {
     const link = findAllowedLink(url.trim(), links);
     return link ? keep(label, link.url) : label;
   });
 
-  // For bare URLs, turn only allowed ones into title links and remove the rest
+  // Turn allowed bare URLs into links labeled with the page title and remove the others
   text = text.replace(BARE_URL, (match: string) => {
     const url = match.replace(TRAILING_PUNCTUATION, "");
     const rest = match.slice(url.length);
@@ -38,7 +38,7 @@ export function toPlainAnswer(answer: string, links: AnswerLink[] = []): string 
     return link ? keep(link.title, link.url) + rest : rest;
   });
 
-  // Drop empty parentheses left by removed URLs first. Doing it later surfaces heading or list marks after them at line start
+  // Drop empty parentheses left by removed URLs first. Done later, heading or list marks that followed them would end up at the start of a line
   text = stripInlineMarkdown(text.replace(/（\s*）|\(\s*\)/g, ""))
     .replace(/^[ \t]*(?:#{1,6}[ \t]+)+/gm, "")
     .replace(/^[ \t]*(?:[-*][ \t]+)+/gm, "・")

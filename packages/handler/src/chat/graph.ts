@@ -76,7 +76,7 @@ export function buildChatGraph(deps: ChatGraphDeps) {
             answer,
           });
         } catch (error) {
-          // A failed record (e.g. migration not applied) must not block the answer to the visitor
+          // If recording fails (e.g. migration not applied), still answer the visitor
           console.error("logAnswerViolation failed", error);
         }
       }
