@@ -85,7 +85,6 @@ export function buildApiRouteTemplate(answers: ApiRouteAnswers): string {
 
   const nonDefaultLanguage = answers.language === DEFAULT_LANGUAGE ? undefined : JSON.stringify(answers.language);
   const languageLine = nonDefaultLanguage ? `\n    language: ${nonDefaultLanguage},` : "";
-  const generatorLanguageLine = nonDefaultLanguage ? `\n      language: ${nonDefaultLanguage},` : "";
   const contactUrlConst = answers.contactUrl ? [`const CONTACT_URL = ${JSON.stringify(answers.contactUrl)};`, ""] : [];
   const contactUrlLine = answers.contactUrl ? "\n      contactUrl: CONTACT_URL," : "";
   const linkArgs = [
@@ -113,7 +112,7 @@ export function buildApiRouteTemplate(answers: ApiRouteAnswers): string {
     "    answerLinks,",
     "    generateAnswer: createGeminiGenerator({",
     "      apiKey: context.env.GEMINI_API_KEY,",
-    `      knowledge,${contactUrlLine}${generatorLanguageLine}`,
+    `      knowledge,${contactUrlLine}`,
     "    }),",
     "  });",
     "  return handle(context.request);",

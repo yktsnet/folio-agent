@@ -8,6 +8,7 @@ export interface GeminiGeneratorConfig {
   knowledge: string;
   model?: string;
   contactUrl?: string;
+  /** Overrides the language the chat graph passes. Usually set only on `createChatHandler`. */
   language?: Language;
 }
 
@@ -18,18 +19,24 @@ export interface AnswerCorrection {
   request: string;
 }
 
-export type GenerateAnswerFn = (input: string, route: ChatRoute, correction?: AnswerCorrection) => Promise<string>;
+export type GenerateAnswerFn = (
+  input: string,
+  route: ChatRoute,
+  correction?: AnswerCorrection,
+  language?: Language,
+) => Promise<string>;
 
 export function createGeminiGenerator(config: GeminiGeneratorConfig): GenerateAnswerFn {
   const client = new GoogleGenAI({ apiKey: config.apiKey });
   const model = config.model ?? "gemini-3.5-flash-lite";
-  const language = config.language ?? DEFAULT_LANGUAGE;
 
-  return async (input, route, correction) => {
+  return async (input, route, correction, graphLanguage) => {
     if (route === "rate_limited") {
       throw new Error("generateAnswer should not be called for a rate-limited route");
     }
 
+    // config.language wins so that sites that set it only here keep their answer language: the graph always passes one, "ja" by default
+    const language = config.language ?? graphLanguage ?? DEFAULT_LANGUAGE;
     const response = await client.models.generateContent({
       model,
       // On a rewrite, pass the question, previous answer and feedback as a conversation so the model knows it is re-answering

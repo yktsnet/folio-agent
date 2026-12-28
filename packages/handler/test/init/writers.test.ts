@@ -115,7 +115,7 @@ describe("buildApiRouteTemplate", () => {
 
   it("includes language when it isn't the default", () => {
     const output = buildApiRouteTemplate({ apiRoutePath: "functions/api/chat.ts", distDir: "dist", language: "en" });
-    expect(output).toContain('language: "en",');
+    expect(output.match(/language: "en",/g)).toHaveLength(1);
   });
 
   it("includes contactUrl when provided", () => {

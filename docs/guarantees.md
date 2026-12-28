@@ -19,6 +19,7 @@ Behavior not listed here is not a promise and may change without notice.
 |---|---|
 | The generation function from createGeminiGenerator sends only the visitor's input the first time. | `sends the visitor's message alone on the first attempt` |
 | The generation function from createGeminiGenerator sends the original question, the previous answer, and the correction as a conversation when regenerating. | `sends the question, the previous answer and the correction request as a conversation when correcting` |
+| If language is "en", the graph from buildChatGraph has the answer generated in English. | `generates with the English system prompt when only the graph is set to en` |
 
 ## packages/handler/test/chat/graph.test.ts
 

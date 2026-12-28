@@ -77,7 +77,7 @@ let failedCalls = 0;
 for (const model of values.models.split(",").map((m) => m.trim()).filter(Boolean)) {
   const violations = [];
   const errors = [];
-  const generate = createGeminiGenerator({ apiKey, knowledge, model, contactUrl: values["contact-url"], language });
+  const generate = createGeminiGenerator({ apiKey, knowledge, model, contactUrl: values["contact-url"] });
   const graph = buildChatGraph({
     checkRateLimit: async () => ({ allowed: true }),
     // The graph replaces a failed call with fixed text that looks violation-free, so count failures here

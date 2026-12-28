@@ -58,7 +58,7 @@ export function buildChatGraph(deps: ChatGraphDeps) {
           ? { previousAnswer: state.answer, request: buildCorrectionRequest(state.violations, language) }
           : undefined;
       try {
-        return { attempt, answer: await deps.generateAnswer(state.input, state.route!, correction) };
+        return { attempt, answer: await deps.generateAnswer(state.input, state.route!, correction, language) };
       } catch (error) {
         console.error("generateAnswer failed", error);
         return { attempt, answer: GENERATION_FAILED_MESSAGE[language] };

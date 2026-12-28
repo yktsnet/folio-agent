@@ -25,7 +25,7 @@ describe("buildChatGraph", () => {
 
     expect(result.route).toBe("works");
     expect(result.answer).toBe("generated answer");
-    expect(deps.generateAnswer).toHaveBeenCalledWith("Worksについて教えて", "works", undefined);
+    expect(deps.generateAnswer).toHaveBeenCalledWith("Worksについて教えて", "works", undefined, "ja");
     expect(deps.logChat).toHaveBeenCalledWith({
       ip: "1.2.3.4",
       route: "works",
@@ -148,7 +148,7 @@ describe("buildChatGraph", () => {
       const result = await graph.invoke({ input: "I'd like to hire you", ip: "1.2.3.4" });
 
       expect(result.route).toBe("inquiry");
-      expect(deps.generateAnswer).toHaveBeenCalledWith("I'd like to hire you", "inquiry", undefined);
+      expect(deps.generateAnswer).toHaveBeenCalledWith("I'd like to hire you", "inquiry", undefined, "en");
     });
 
     // Guarantee: If language is "en", the graph from buildChatGraph returns in English the fallback message used when generation fails.
