@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { syncZennSnapshot } from "../../src/sync/cli.js";
 
 // The compiled bin entry point. Only present after `npm run build`; the
-// bin-symlink regression test below is skipped when it's missing (this repo's
-// CI runs `npm test` before `npm run build`).
+// bin-symlink regression test below is skipped when it's missing (`npm test`
+// does not build).
 const distCliPath = join(import.meta.dirname, "../../dist/sync/cli.js");
 
 let root: string;

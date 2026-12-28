@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { syncGithubSnapshot } from "../../src/sync/github-cli.js";
 
-// Exists only after npm run build. CI runs test before build, so skip the bin test if absent
+// Exists only after npm run build. `npm test` does not build, so skip the bin test if absent
 const distCliPath = join(import.meta.dirname, "../../dist/sync/github-cli.js");
 
 let root: string;
