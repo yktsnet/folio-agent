@@ -133,7 +133,7 @@ export default {
 
 With `contactUrl`, answers on the inquiry route point to the Contact page by its URL. Without it, they just say "the Contact page".
 
-Pass `language` (`"ja" | "en"`, default `ja`) to both `createChatHandler` (canned limit messages and routing keywords) and `createGeminiGenerator` (system prompt). Passing it to only one makes the canned messages and the prompt disagree on language.
+Pass `language` (`"ja" | "en"`, default `ja`) to `createChatHandler`. It sets the language of the canned messages, the routing keywords and the system prompt. `language` on `createGeminiGenerator` is optional and overrides the system prompt language only. A custom `generateAnswer` receives the language as its fourth argument.
 
 Apply the D1 schema in `packages/handler/migrations/` (`0001_init.sql` / `0002_answer_violations.sql`) with `wrangler d1 migrations apply`. `chat_logs` serves as both the log and the rate-limit counter (default 6 per 10 minutes and 12 per 12 hours, configurable via `rateLimitConfig`). `answer_violations` keeps answers that broke the answer format and the kinds of violation (not the visitor's input). Count the common mistakes with:
 

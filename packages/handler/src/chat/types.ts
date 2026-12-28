@@ -1,6 +1,6 @@
 import type { AnswerViolationKind } from "./answer/contract.js";
 import type { AnswerLink } from "./answer/links.js";
-import type { AnswerCorrection } from "./gemini.js";
+import type { GenerateAnswerFn } from "./gemini.js";
 
 export type ChatRoute = "thoughts" | "works" | "inquiry" | "rate_limited";
 
@@ -39,7 +39,7 @@ export interface ChatLogEntry {
 
 export interface ChatGraphDeps {
   checkRateLimit: (ip: string) => Promise<RateLimitResult>;
-  generateAnswer: (input: string, route: ChatRoute, correction?: AnswerCorrection) => Promise<string>;
+  generateAnswer: GenerateAnswerFn;
   logChat: (entry: ChatLogEntry) => Promise<void>;
   rateLimitConfig: RateLimitConfig;
   language?: Language;

@@ -33,6 +33,6 @@ export default {
 };
 ```
 
-`createChatHandler` / `createGeminiGenerator` の両方に `language: "en"` を渡すと、定型文・ルーティングキーワード・システムプロンプトが英語になる（既定は `ja`）。
+`createChatHandler` に `language: "en"` を渡すと、定型文・ルーティングキーワード・システムプロンプトが英語になる（既定は `ja`）。
 
 D1 スキーマは `migrations/0001_init.sql` を `wrangler d1 migrations apply` で適用する。

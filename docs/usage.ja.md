@@ -132,7 +132,7 @@ export default {
 
 `contactUrl` を渡すと、依頼・相談（inquiry）経路の回答が具体的な URL で Contact ページを案内する。省略した場合は URL なしで「Contactページ」とだけ案内する。
 
-`language`（`"ja" | "en"`、既定 `ja`）は `createChatHandler`（上限通知の定型文・ルーティングキーワード）と `createGeminiGenerator`（システムプロンプト）の両方に渡す。片方だけ渡すと定型文とプロンプトの言語がずれる。
+`language`（`"ja" | "en"`、既定 `ja`）は `createChatHandler` に渡す。定型文・ルーティングキーワード・システムプロンプトの言語が決まる。`createGeminiGenerator` の `language` は省略でき、渡すとシステムプロンプトの言語だけをそれで上書きする。独自の `generateAnswer` は、言語を4番目の引数で受け取る。
 
 D1 スキーマは `packages/handler/migrations/` の SQL（`0001_init.sql` / `0002_answer_violations.sql`）を `wrangler d1 migrations apply` で適用する。`chat_logs` がログとレート制限カウンタ（既定は10分6問・12時間12問、`rateLimitConfig` で変更可）を兼ねる。`answer_violations` には、回答の形式を破った回答と違反の種類が残る（訪問者の入力は残さない）。どの間違いが多いかは次で集計できる:
 
